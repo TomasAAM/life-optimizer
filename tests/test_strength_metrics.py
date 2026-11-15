@@ -277,7 +277,11 @@ class TestLoadChecks:
         assert deadlift.gap_kg == 10.0
         assert deadlift.is_stale
 
-    def test_a_matching_load_is_not_flagged(self, activities: pd.DataFrame) -> None:
+    def test_a_matching_load_is_not_flagged(
+        self, activities: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        # Pinned so the test does not move every time the live config is updated.
+        monkeypatch.setitem(config.ATHLETE_LOADS, "back_squat", "100 kg for sets of 5")
         raw = _sets([{"activity_id": 3, "set_index": 0, "weight_kg": 100.0}])
         checks = {c.lift: c for c in sm.load_checks(sm.prepare_sets(raw, activities), _TODAY)}
         assert not checks["back_squat"].is_stale

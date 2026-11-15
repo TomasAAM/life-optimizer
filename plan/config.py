@@ -178,26 +178,27 @@ HYROX_STANDARDS: dict[str, str] = {
     "rowing": "1000 m",
     "burpee_broad_jump": "bodyweight, 80 m",
 }
-# Athlete bodyweight (kg): mean of 15 fasted-morning smart-scale weigh-ins,
-# 2026-09-07..09-22 (range 83.8-85.4). Replaces the self-reported 75.0 from
-# 2026-08-08, which understated weight by ~9 kg and inflated every relative-strength
-# ratio by ~13%. Power-to-weight is what the running half of Hyrox rewards, so
+# Athlete bodyweight (kg): mean of 14 morning smart-scale weigh-ins,
+# 2026-11-01..11-14 (range 82.05-84.45). The previous value, 84.4, was the
+# 2026-09-07..09-22 mean; the self-reported 75.0 before that understated weight by
+# ~9 kg and inflated every relative-strength ratio by ~13%. Power-to-weight is what the running half of Hyrox rewards, so
 # loads are read against this. The Body tab flags drift from the measured trend.
-ATHLETE_BODYWEIGHT_KG = 84.4
+ATHLETE_BODYWEIGHT_KG = 83.2
 
-# Known athlete capacities, from settled Garmin sets as of 2026-09-22 (the Strength
+# Known athlete capacities, from settled Garmin sets as of 2026-11-14 (the Strength
 # tab's load check compares these with what was lifted). Each value leads with the
 # heaviest load the evidence supports, so the load check stays meaningful. Prescribe
 # from these and progress whenever a top set leaves >2 reps in reserve; where the
 # log already shows that headroom (squat, hip thrust), the next block progresses.
 ATHLETE_LOADS: dict[str, str] = {
-    "back_squat": "100 kg for sets of 5 (2026-08-18) — triples at 100 leave >2 RIR, so progress",
-    "trap_bar_deadlift": "140 kg for a top triple (2026-08-11), back-off triples at 130 kg",
-    "hip_thrust": "110 kg for 3x8 (2026-09-08), up 5 kg per session since August",
+    "back_squat": "115 kg for 4 sets of 3 (2026-11-03)",
+    "trap_bar_deadlift": "150 kg for top triples (2026-10-21), a 160 kg single (2026-10-27), "
+    "back-off triples at 140 kg",
+    "hip_thrust": "139 kg for sets of 8 (2026-11-03, as logged)",
     "weighted_step_up": "20 kg per hand",
     "wall_balls": "9 kg, ~20 unbroken (build to 25+)",
     "sandbag_lunges": "30 kg comfortable",
-    "pull_up": "bodyweight +10 kg for sets of 4-5 @ RPE 8 (since 2026-08-31)",
+    "pull_up": "bodyweight +20 kg for 5x3 (2026-11-02), +15 kg for sets of 4 (2026-11-06)",
     "overhead_press": "62.5 kg for 4-5 reps @ RPE 8 (2026-09-21)",
     "dumbbell_bench_press": "2x34 kg per hand for 8 reps (2026-09-21), 2x32 kg for 8-10",
 }
@@ -265,7 +266,8 @@ WARMUP_RULES = (
 
 # Race calendar: Hyrox 2026-08-02, the Hybrid Monkey VI simulator on 2026-11-14
 # (the 2026-12-13 Hyrox was cancelled), a B-priority 5k six days before it and a
-# 10k eight days after it, plus a standing 21k. Seven movement days/week (4 runs +
+# B-priority 10k eight days after it, then the A race: HYROX Santiago 2027-03-06,
+# singles Men's Pro (set 2026-11-14). Plus a standing 21k. Seven movement days/week (4 runs +
 # 2 strength + active recovery), long run Saturday. Sunday is deliberately active
 # recovery rather than a full rest day. Blocks span 4 weeks; an A race's week
 # freshens over its final 3 days; the week after an A race opens with a single
@@ -291,8 +293,16 @@ DEFAULT_CONFIG = PlanConfig(
         Race(
             name="10k",
             date=date(2026, 11, 22),
-            note="Road 10k eight days after the doubles race. Also the next check "
-            "of the LT2 anchor, as the 2026-08-30 10k was",
+            note="Road 10k eight days after the doubles race, trained through. Also "
+            "the next check of the LT2 anchor, as the 2026-08-30 10k was",
+            priority="B",
+        ),
+        Race(
+            name="hyrox",
+            date=date(2027, 3, 6),
+            note="HYROX Santiago, singles Men's Pro: every station at Pro loads, no "
+            "partner rest. Running is the limiter; pacing is set from the Pro-load "
+            "benchmark sims, not from doubles splits",
         ),
     ),
     block_weeks=4,
@@ -315,6 +325,6 @@ DEFAULT_CONFIG = PlanConfig(
     # Full volume into the 11-14 race: only race week is peak, the 3-day freshen
     # does the rest. Chosen 2026-10-20 to match the err-high bias.
     peak_weeks=1,
-    # No race is booked after the 11-22 10k: hold base volume until one is added.
+    # Weeks with no race left on the calendar (after 2027-03-06) hold base volume.
     phase_without_race="base",
 )
