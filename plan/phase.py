@@ -173,12 +173,16 @@ def is_race_week(week_start: date, race: Race | None) -> bool:
     return week_start <= race.date <= week_start + timedelta(days=6)
 
 
-def is_post_race_recovery_week(week_start: date, races: tuple[Race, ...]) -> bool:
-    """True when an A race occurred in the seven days before this plan week.
+def is_post_race_recovery_week(
+    week_start: date, races: tuple[Race, ...], recovery_days: int = 1
+) -> bool:
+    """True when an A race's recovery days run into this plan week.
 
-    Such a week opens with a short recovery block (see
-    :attr:`plan.config.PlanConfig.post_race_recovery_days`) before normal training
-    resumes.
+    The recovery days start the day after the race. After a Saturday race with one
+    recovery day, that day is the Sunday of the race week, so the following week
+    trains normally from Monday. After a Sunday race it is the next Monday, and
+    that week opens with recovery (see
+    :attr:`plan.config.PlanConfig.post_race_recovery_days`).
 
     Parameters
     ----------
@@ -186,15 +190,28 @@ def is_post_race_recovery_week(week_start: date, races: tuple[Race, ...]) -> boo
         Monday of the plan week.
     races : tuple of Race
         The race calendar.
+    recovery_days : int, default 1
+        Easy days after race day before normal training resumes.
 
     Returns
     -------
     bool
-        Whether any A race day fell in the seven days immediately before this week.
+        Whether the last recovery day of an earlier A race falls on or after this
+        week's Monday.
+
+    Examples
+    --------
+    >>> sunday_race = Race("hyrox", date(2026, 8, 2))
+    >>> is_post_race_recovery_week(date(2026, 8, 3), (sunday_race,))
+    True
+    >>> saturday_race = Race("hyrox", date(2026, 11, 14))
+    >>> is_post_race_recovery_week(date(2026, 11, 16), (saturday_race,))
+    False
     """
-    prior_week_start = week_start - timedelta(days=7)
     return any(
-        r.priority == "A" and prior_week_start <= r.date < week_start for r in races
+        r.priority == "A"
+        and r.date < week_start <= r.date + timedelta(days=recovery_days)
+        for r in races
     )
 
 

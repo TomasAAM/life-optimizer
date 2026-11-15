@@ -134,7 +134,9 @@ def _week_context(week_start: date, cfg: PlanConfig) -> WeekContext:
         race_name=race.name if race else None,
         race_date=race.date if race else None,
         is_race_week=phase.is_race_week(week_start, race),
-        is_post_race_recovery=phase.is_post_race_recovery_week(week_start, cfg.races),
+        is_post_race_recovery=phase.is_post_race_recovery_week(
+            week_start, cfg.races, cfg.post_race_recovery_days
+        ),
         weekly_km_band=phase.weekly_km_target(cfg.base_weekly_km, phase_name),
         b_races=phase.b_races_in_week(week_start, cfg.races),
     )

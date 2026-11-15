@@ -99,7 +99,13 @@ def test_next_race_skips_b_races() -> None:
 
 def test_b_race_opens_no_recovery_week() -> None:
     assert phase.is_post_race_recovery_week(date(2026, 11, 9), (_FIVE_K_B,)) is False
-    assert phase.is_post_race_recovery_week(date(2026, 11, 16), (_HYROX_A,)) is True
+
+
+def test_saturday_race_recovers_on_sunday_not_monday() -> None:
+    # One recovery day after Saturday 11-14 is Sunday 11-15, inside the race week.
+    assert phase.is_post_race_recovery_week(date(2026, 11, 16), (_HYROX_A,)) is False
+    # Two recovery days reach Monday 11-16.
+    assert phase.is_post_race_recovery_week(date(2026, 11, 16), (_HYROX_A,), 2) is True
 
 
 def test_b_races_in_week_only_returns_b_races_inside_the_week() -> None:

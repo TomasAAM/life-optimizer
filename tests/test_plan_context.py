@@ -29,7 +29,8 @@ def test_week_after_the_last_race_holds_base_volume() -> None:
 
     assert week.phase_name == "base"
     assert week.race_name is None
-    assert week.is_post_race_recovery is True
+    # Saturday race: the one recovery day is Sunday, so Monday trains normally.
+    assert week.is_post_race_recovery is False
     assert week.weekly_km_band == phase.weekly_km_target(cfg.base_weekly_km, "base")
 
 
@@ -62,7 +63,9 @@ def test_b_race_keeps_the_phase_and_reaches_the_brief() -> None:
 
 def test_a_race_after_an_a_race_is_a_race_week_with_recovery() -> None:
     ten_k = Race("10k", date(2026, 11, 22))
-    cfg = replace(DEFAULT_CONFIG, races=(_RACE, ten_k), peak_weeks=1)
+    cfg = replace(
+        DEFAULT_CONFIG, races=(_RACE, ten_k), peak_weeks=1, post_race_recovery_days=2
+    )
 
     week = _week_context(date(2026, 11, 16), cfg)
 
