@@ -1362,20 +1362,20 @@
           "hyrox_focus": "SkiErg, row, farmers carry"
         },
         {
-          "day": "Thursday",
+          "day": "Friday",
           "session_type": "functional",
           "title": "Full Body High-Rep + Stations (AM) + Easy Run (PM)",
           "zone": "Endurance",
           "intensity": "moderate",
           "duration_min": 100,
           "distance_m": 7500,
-          "prescription": "AM before 06:45: wall balls 4x25 @ 9 kg (60 s rest); sandbag lunges 4x25 m @ 30 kg; burpee broad jumps 4x10. After 07:00, supersets x3: DB Romanian deadlift 12 @ 2x70 lb + DB push press 12 @ 2x45 lb; bodyweight pull-up 8-10 + single-leg calf raise 15/side @ 60 lb; then Nordic curl 3x4. RPE 7, 2-3 reps in reserve, never to failure. PM: 45 min easy (~7.5 km).",
+          "prescription": "AM, only if the Hyrox zone is free (Friday class): wall balls 4x25 @ 9 kg (60 s rest); sandbag lunges 4x25 m @ 30 kg; burpee broad jumps 4x10. Then supersets x3: DB Romanian deadlift 12 @ 2x70 lb + DB push press 12 @ 2x45 lb; bodyweight pull-up 8-10 + single-leg calf raise 15/side @ 60 lb; then Nordic curl 3x4. RPE 7, 2-3 reps in reserve, never to failure. PM: 45 min easy (~7.5 km).",
           "steps": [
             {
               "phase": "main",
               "kind": "station",
               "metric": "Wall balls 4x25",
-              "target": "RPE 7, every rep to 3.0 m, unbroken sets if you can; 60 s rest. Before 06:45.",
+              "target": "RPE 7, every rep to 3.0 m, unbroken sets if you can; 60 s rest. Only if the zone is free (Friday class).",
               "load": "9 kg"
             },
             {
@@ -1451,7 +1451,7 @@
           "hyrox_focus": "wall balls, lunges, burpee broad jumps"
         },
         {
-          "day": "Friday",
+          "day": "Thursday",
           "session_type": "run",
           "title": "Easy Run + Strides",
           "zone": "Endurance",
