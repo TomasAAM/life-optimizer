@@ -1614,103 +1614,11 @@
       ]
     },
     {
-      "rationale": "Lighter week 4 of C1, about 58 km: same intensities, fewer reps and sets, no high-rep day, ending with two easy runs away (trip on 12-12/13). Pro sim #1 moved to Sat 12-19, the end of cycle 2's first week. Office on Monday 12-07: upper moved to Monday, threshold to Tuesday, lower + sleds to Wednesday (Tomas, 12-06).",
+      "rationale": "Lighter week 4 of C1, about 58 km: same intensities, fewer reps and sets, no high-rep day, ending with two easy runs away (trip on 12-12/13). Pro sim #1 moved to Sat 12-19, the end of cycle 2's first week. Threshold ran Monday 12-07 (alarm missed, so no gym), so upper + ergs moved to Tuesday 12-08; lower + sleds stays Wednesday (Tomas, 12-07).",
       "methodology": "3:1 cycle: the fourth week cuts volume ~15% for running and ~40% for lifting while keeping intensity, then tests. Benchmarks sit at the end of lighter weeks.",
       "sessions": [
         {
           "day": "Monday",
-          "session_type": "strength",
-          "title": "Upper, Light + Ergs (AM) + Easy Run (PM)",
-          "zone": "Endurance",
-          "intensity": "easy",
-          "duration_min": 85,
-          "distance_m": 6000,
-          "prescription": "Lighter week. AM: OHP 3x4 @ 65 kg; weighted pull-up 3x3 @ +22.5 kg; DB bench 2x8 @ 80 lb/hand; DB row 2x10/side @ 75 lb; SkiErg 2x250 m + row 2x250 m at RPE 6. PM: 35 min easy on the home treadmill after the office (~6 km).",
-          "steps": [
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Overhead press 3x4",
-              "target": "RPE 7: same load, fewer sets. Rest ~60 s after the light warm-up sets and ~2 min before the first working set. Use each warm-up set to rehearse one cue (brace, bar path, depth). Film the last warm-up and one working set from the side every two weeks.",
-              "load": "65 kg",
-              "working_weight": 65,
-              "implement": "barbell",
-              "ramp": "full"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Weighted pull-up 3x3",
-              "target": "RPE 7, full hang",
-              "load": "+22.5 kg",
-              "working_weight": 22.5,
-              "implement": "belt",
-              "ramp": "short"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Dumbbell bench press 2x8",
-              "target": "RPE 7",
-              "load": "80 lb per hand",
-              "working_weight": 80,
-              "implement": "dumbbell",
-              "ramp": "single"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "One-arm dumbbell row 2x10/side",
-              "target": "RPE 7",
-              "load": "75 lb",
-              "working_weight": 75,
-              "implement": "dumbbell",
-              "ramp": "single"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "SkiErg 250 m, 1 of 2",
-              "target": "RPE 7, long strong pulls; straight to the rower",
-              "load": "damper 6-7"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Row 250 m, 1 of 2",
-              "target": "RPE 7, legs then back; 90 s rest",
-              "load": "damper 6-7"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "SkiErg 250 m, 2 of 2",
-              "target": "RPE 7, long strong pulls; straight to the rower",
-              "load": "damper 6-7"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Row 250 m, 2 of 2",
-              "target": "RPE 7, legs then back; 90 s rest",
-              "load": "damper 6-7"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "35 min easy (PM)",
-              "target": "Home treadmill after the office. HR <=145 governs; ~6 km is a guide, not a goal.",
-              "load": null,
-              "duration_s": 2100,
-              "hr_max": 145
-            }
-          ],
-          "purpose": "Hold upper strength and erg rhythm with less volume.",
-          "why": "Same loads, fewer sets; the ergs are a light rhythm touch. Upper body only, so Tuesday threshold runs on fresh legs.",
-          "hyrox_focus": "SkiErg, row"
-        },
-        {
-          "day": "Tuesday",
           "session_type": "run",
           "title": "Threshold 5x1 km (park)",
           "zone": "Threshold",
@@ -1830,6 +1738,98 @@
           "purpose": "Raise LT2 pace, the biggest lever on the 8 km of running.",
           "why": "Lighter week: the pace holds and the reps drop to 5 (less volume, same intensity).",
           "hyrox_focus": "running"
+        },
+        {
+          "day": "Tuesday",
+          "session_type": "strength",
+          "title": "Upper, Light + Ergs (AM) + Easy Run (PM)",
+          "zone": "Endurance",
+          "intensity": "easy",
+          "duration_min": 85,
+          "distance_m": 6000,
+          "prescription": "Lighter week. AM: OHP 3x4 @ 65 kg; weighted pull-up 3x3 @ +22.5 kg; DB bench 2x8 @ 80 lb/hand; DB row 2x10/side @ 75 lb; SkiErg 2x250 m + row 2x250 m at RPE 6. PM: 35 min easy on the home treadmill in the evening (~6 km).",
+          "steps": [
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Overhead press 3x4",
+              "target": "RPE 7: same load, fewer sets. Rest ~60 s after the light warm-up sets and ~2 min before the first working set. Use each warm-up set to rehearse one cue (brace, bar path, depth). Film the last warm-up and one working set from the side every two weeks.",
+              "load": "65 kg",
+              "working_weight": 65,
+              "implement": "barbell",
+              "ramp": "full"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Weighted pull-up 3x3",
+              "target": "RPE 7, full hang",
+              "load": "+22.5 kg",
+              "working_weight": 22.5,
+              "implement": "belt",
+              "ramp": "short"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Dumbbell bench press 2x8",
+              "target": "RPE 7",
+              "load": "80 lb per hand",
+              "working_weight": 80,
+              "implement": "dumbbell",
+              "ramp": "single"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "One-arm dumbbell row 2x10/side",
+              "target": "RPE 7",
+              "load": "75 lb",
+              "working_weight": 75,
+              "implement": "dumbbell",
+              "ramp": "single"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "SkiErg 250 m, 1 of 2",
+              "target": "RPE 7, long strong pulls; straight to the rower",
+              "load": "damper 6-7"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Row 250 m, 1 of 2",
+              "target": "RPE 7, legs then back; 90 s rest",
+              "load": "damper 6-7"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "SkiErg 250 m, 2 of 2",
+              "target": "RPE 7, long strong pulls; straight to the rower",
+              "load": "damper 6-7"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Row 250 m, 2 of 2",
+              "target": "RPE 7, legs then back; 90 s rest",
+              "load": "damper 6-7"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "35 min easy (PM)",
+              "target": "Home treadmill in the evening. HR <=145 governs; ~6 km is a guide, not a goal.",
+              "load": null,
+              "duration_s": 2100,
+              "hr_max": 145
+            }
+          ],
+          "purpose": "Hold upper strength and erg rhythm with less volume.",
+          "why": "Same loads, fewer sets; the ergs are a light rhythm touch. Upper body only, the day after threshold and before Wednesday's lower + sleds.",
+          "hyrox_focus": "SkiErg, row"
         },
         {
           "day": "Wednesday",
