@@ -22,6 +22,8 @@ client-side, the same way the plan tab's week strip works.
 
 from __future__ import annotations
 
+import math
+from dataclasses import dataclass
 from datetime import date, timedelta
 from html import escape
 
@@ -448,247 +450,70 @@ def story_cards(recap: rm.MonthRecap) -> list[str]:
 
 
 # --------------------------------------------------------------------------
-# Year in review ("Wrapped"): same frame, same palette, same export
+# Year in review ("Wrapped"): one idea per card, three backgrounds in rotation
 # --------------------------------------------------------------------------
 
 _MONTH_LETTERS = "JFMAMJJASOND"
 
+# Year cards come in three tones (``tone-ink``, ``tone-paper``, ``tone-signal``)
+# that alternate so the story has a rhythm when swiped; each chart is drawn in
+# the foreground colour of its card's tone.
 
-def _fmt_watch(seconds: float) -> str:
-    """Race clock time: ``m:ss`` under an hour, ``h:mm:ss`` from an hour.
+# A muted fill that reads on both paper and ink, for the fourth group on the
+# mix card and the faint bars behind the cover.
+_INK_SOFT = "#5F574E"
+_INK_SHADOW = "#2E2924"
 
-    Examples
-    --------
-    >>> _fmt_watch(1155.1)
-    '19:15'
-    >>> _fmt_watch(5490.4)
-    '1:31:30'
+
+@dataclass(frozen=True)
+class CardFormat:
+    """A frame size for the year cards and the chart sizes that follow from it.
+
+    Parameters
+    ----------
+    key : str
+        Short name, used in class names and exported file names.
+    height_px : int
+        Card height in CSS px; every card is 360 wide.
+    header : bool
+        Whether the card carries the ``YYYY Wrapped`` line and ``n/total``. The
+        feed post leaves both off: Instagram shows its own dots, and its title
+        slide names the year.
+    hero_px : int
+        Font size of each card's big figure.
+    backdrop_px, bar_max_px : int
+        Height of the cover's bar backdrop and of its tallest bar.
+    grid_row_px : float
+        Row pitch of the every-day grid.
+    climb_px : int
+        Height of the running card's cumulative-km chart.
+    clock_px : int
+        Width of the hour dial.
+    mix_px : int
+        Height of the mix column.
     """
-    total = int(round(seconds))
-    if total >= 3600:
-        return f"{total // 3600}:{total % 3600 // 60:02d}:{total % 60:02d}"
-    return f"{total // 60}:{total % 60:02d}"
+
+    key: str
+    height_px: int
+    header: bool
+    hero_px: int
+    backdrop_px: int
+    bar_max_px: int
+    grid_row_px: float
+    climb_px: int
+    clock_px: int
+    mix_px: int
+
+
+# The 9:16 story the Recap tab shows, and the 3:4 feed post built by
+# :mod:`dashboard.wrapped_post`, which is 160 px shorter at the same width.
+STORY = CardFormat("story", CARD_HEIGHT_PX, True, 150, 420, 250, 21, 230, 320, 330)
+POST = CardFormat("post", 480, False, 112, 300, 150, 16, 150, 268, 262)
 
 
 def _day_label(day) -> str:
     """``5 Sep`` without a leading zero."""
     return f"{day.day} {day:%b}"
-
-
-def _year_card(recap: rm.YearRecap, card_id: str, title: str, body: str) -> str:
-    """Wrap a year card body in the shared poster frame (see :func:`_card`)."""
-    when = f"{recap.year}" + (" · so far" if recap.in_progress else "")
-    return (
-        f"<article class='story-card' data-card='{card_id}' "
-        f"data-file='wrapped-{recap.key}-{card_id}.png' aria-label='{escape(title)}'>"
-        f"<div class='p-grain'></div>"
-        f"<div class='p-top'><span>Training log</span><span>{when}</span>"
-        f"<span>__PAGE__</span></div>"
-        f"<h1 class='p-title'{_title_fit(title)}>{escape(title)}</h1>"
-        f"<div class='p-body'>{body}</div></article>"
-    )
-
-
-def _month_bars_svg(month_km: tuple[float, ...], through_month: int) -> str:
-    """Run km per month as ink bars, the biggest month in orange."""
-    width, height, bottom = 320, 170, 16
-    peak = max(month_km + (1.0,))
-    busiest = max(range(12), key=lambda i: (month_km[i], -i))
-    slot = width / 12
-    parts = [f"<svg class='bars' viewBox='0 0 {width} {height}' role='img' "
-             f"aria-label='Run km per month'>"]
-    for i, km in enumerate(month_km):
-        x = slot * i + 3
-        h = (height - bottom - 16) * km / peak
-        if i + 1 > through_month:
-            parts.append(f"<rect x='{x:.1f}' y='{height - bottom - 2:.1f}' width='{slot - 6:.1f}' "
-                         f"height='2' fill='{INK}' opacity='.3'/>")
-        else:
-            fill = SIGNAL if i == busiest else INK
-            parts.append(f"<rect x='{x:.1f}' y='{height - bottom - h:.1f}' width='{slot - 6:.1f}' "
-                         f"height='{h:.1f}' fill='{fill}'/>")
-        if i == busiest:
-            parts.append(f"<text x='{x + (slot - 6) / 2:.1f}' y='{height - bottom - h - 4:.1f}' "
-                         f"{_SVG_FONT} font-size='12' font-weight='800' fill='{INK}'>{km:.0f}</text>")
-        parts.append(f"<text x='{x + (slot - 6) / 2:.1f}' y='{height - 3}' {_SVG_FONT} "
-                     f"font-size='10' font-weight='700' fill='{INK}'>{_MONTH_LETTERS[i]}</text>")
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _day_class(mark: rm.DayMark) -> str:
-    """One kind per day for the year grid: a run first, then Hyrox, then gym."""
-    for kind in (rm.KIND_RUN, rm.KIND_HYROX, rm.KIND_GYM, rm.KIND_OTHER):
-        if kind in mark.kinds:
-            return kind
-    return "rest"
-
-
-def _year_grid_svg(recap: rm.YearRecap) -> tuple[str, dict[str, int]]:
-    """Every day of the year, one row per month, and the day count per kind."""
-    cell, gap, label_w, row_h = 8.2, 1.6, 14, 17
-    counts = {k: 0 for k in (*rm.KIND_ORDER, "rest")}
-    parts = [f"<svg class='bars' viewBox='0 0 {label_w + 31 * (cell + gap):.0f} {12 * row_h}' "
-             f"role='img' aria-label='Every day of the year'>"]
-    for m in range(12):
-        parts.append(f"<text x='0' y='{m * row_h + cell:.1f}' font-family=\"Archivo, sans-serif\" "
-                     f"font-size='9' font-weight='800' fill='{INK}'>{_MONTH_LETTERS[m]}</text>")
-    for mark in recap.calendar:
-        x = label_w + (mark.day.day - 1) * (cell + gap)
-        y = (mark.day.month - 1) * row_h
-        if mark.day > recap.through:
-            parts.append(f"<rect x='{x + 2.6:.1f}' y='{y + 2.6:.1f}' width='3' height='3' "
-                         f"fill='{INK}' opacity='.2'/>")
-            continue
-        kind = _day_class(mark)
-        counts[kind] += 1
-        if kind == rm.KIND_RUN:
-            shape = f"fill='{INK}'"
-        elif kind == rm.KIND_HYROX:
-            shape = f"fill='{SIGNAL}'"
-        elif kind in (rm.KIND_GYM, rm.KIND_OTHER):
-            shape = f"fill='none' stroke='{INK}' stroke-width='1.4'"
-        else:
-            parts.append(f"<rect x='{x + 2.6:.1f}' y='{y + 2.6:.1f}' width='3' height='3' "
-                         f"fill='{INK}' opacity='.45'/>")
-            continue
-        inset = 0.7 if kind in (rm.KIND_GYM, rm.KIND_OTHER) else 0
-        parts.append(f"<rect x='{x + inset:.1f}' y='{y + inset:.1f}' width='{cell - 2 * inset:.1f}' "
-                     f"height='{cell - 2 * inset:.1f}' {shape}/>")
-    parts.append("</svg>")
-    return "".join(parts), counts
-
-
-def _climb_svg(month_km: tuple[float, ...], through_month: int) -> str:
-    """Cumulative run km as a solid stepped mass, the total at its summit."""
-    width, height, bottom = 320, 190, 16
-    total = sum(month_km) or 1.0
-    slot = width / 12
-    points = [f"0,{height - bottom}"]
-    running = 0.0
-    for i in range(through_month):
-        running += month_km[i]
-        y = height - bottom - (height - bottom - 20) * running / total
-        points += [f"{slot * i:.1f},{y:.1f}", f"{slot * (i + 1):.1f},{y:.1f}"]
-    points.append(f"{slot * through_month:.1f},{height - bottom}")
-    labels = "".join(
-        f"<text x='{slot * i + 4:.1f}' y='{height - 3}' font-family=\"Archivo, sans-serif\" "
-        f"font-size='10' font-weight='700' fill='{INK}'>{_MONTH_LETTERS[i]}</text>"
-        for i in range(0, 12, 3)
-    )
-    return (
-        f"<svg class='bars' viewBox='0 0 {width} {height}' role='img' "
-        f"aria-label='Run km added up through the year'>"
-        f"<polygon points='{' '.join(points)}' fill='{INK}'/>"
-        f"<text x='{min(slot * through_month, width) - 2:.1f}' y='12' font-family=\"Archivo, sans-serif\" "
-        f"text-anchor='end' font-size='14' font-weight='900' fill='{SIGNAL}'>{sum(month_km):,.0f} km</text>"
-        f"{labels}</svg>"
-    )
-
-
-def _hours_svg(start_hours: tuple[int, ...]) -> str:
-    """Sessions by starting hour, 05:00 to 21:00, the top hour in orange."""
-    first_hour, last_hour = 5, 21
-    counts = start_hours[first_hour:last_hour + 1]
-    width, height, bottom = 320, 190, 16
-    peak = max(counts + (1,))
-    top = counts.index(max(counts))
-    slot = width / len(counts)
-    parts = [f"<svg class='bars' viewBox='0 0 {width} {height}' role='img' "
-             f"aria-label='Sessions by starting hour'>"]
-    for i, n in enumerate(counts):
-        h = (height - bottom - 18) * n / peak
-        fill = SIGNAL if i == top else INK
-        parts.append(f"<rect x='{slot * i + 2:.1f}' y='{height - bottom - h:.1f}' "
-                     f"width='{slot - 4:.1f}' height='{max(h, 1):.1f}' fill='{fill}'/>")
-        if i == top:
-            parts.append(f"<text x='{slot * (i + .5):.1f}' y='{height - bottom - h - 4:.1f}' "
-                         f"{_SVG_FONT} font-size='12' font-weight='800' fill='{INK}'>{n}</text>")
-    for hour, text in ((5, "5am"), (8, "8am"), (12, "noon"), (17, "5pm"), (20, "8pm")):
-        i = hour - first_hour
-        parts.append(f"<text x='{slot * (i + .5):.1f}' y='{height - 3}' {_SVG_FONT} "
-                     f"font-size='10' font-weight='700' fill='{INK}'>{text}</text>")
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _gain_svg(gain: rm.LiftGain) -> str:
-    """Monthly settled top set of the year's biggest climber."""
-    width, height, bottom = 320, 170, 16
-    low = min(kg for _, kg in gain.monthly) * 0.8
-    peak = gain.best_kg
-    slot = width / len(gain.monthly)
-    parts = [f"<svg class='bars' viewBox='0 0 {width} {height}' role='img' "
-             f"aria-label='{escape(gain.label)} top set by month'>"]
-    for i, (month, kg) in enumerate(gain.monthly):
-        h = (height - bottom - 18) * (kg - low) / (peak - low) if peak > low else 10
-        fill = SIGNAL if kg == peak else INK
-        cx = slot * (i + .5)
-        parts.append(f"<rect x='{cx - slot * .3:.1f}' y='{height - bottom - h:.1f}' "
-                     f"width='{slot * .6:.1f}' height='{h:.1f}' fill='{fill}'/>")
-        parts.append(f"<text x='{cx:.1f}' y='{height - bottom - h - 4:.1f}' {_SVG_FONT} "
-                     f"font-size='11' font-weight='800' fill='{INK}'>{kg:g}</text>")
-        parts.append(f"<text x='{cx:.1f}' y='{height - 3}' {_SVG_FONT} font-size='10' "
-                     f"font-weight='700' fill='{INK}'>{month:%b}</text>")
-    parts.append("</svg>")
-    return "".join(parts)
-
-
-def _year_cover(recap: rm.YearRecap) -> str:
-    """Card 1: the year's volume, and its run km month by month."""
-    through = f"1 Jan to {_day_label(recap.through)}"
-    body = (
-        f"<div class='big'><strong>{recap.run_km:,.0f}</strong><span>km<br>run</span></div>"
-        f"<p class='sub after-big'>Wrapped · {through}</p>"
-        + _row([(f"{recap.hours:.0f}h", "trained"),
-                (f"{recap.sessions}", "sessions"),
-                (f"{recap.active_days}", f"of {recap.days_elapsed} days")])
-        + "<h3>Run km by month <em>— biggest in orange</em></h3>"
-        + _month_bars_svg(recap.month_km, recap.through.month)
-    )
-    return _year_card(recap, "cover", f"{recap.year}", body)
-
-
-def _year_days(recap: rm.YearRecap) -> str:
-    """Card 2: every day of the year, and the longest streak."""
-    grid, counts = _year_grid_svg(recap)
-    legend = (
-        f"<span><i class='sw sw-run'></i>{counts[rm.KIND_RUN]} run days</span>"
-        f"<span><i class='sw sw-hyrox'></i>{counts[rm.KIND_HYROX]} Hyrox</span>"
-        f"<span><i class='sw sw-other'></i>{counts[rm.KIND_GYM] + counts[rm.KIND_OTHER]} gym or other</span>"
-        f"<span><i class='sw sw-dot'></i>{counts['rest']} rest</span>"
-    )
-    streak = (f"{recap.longest_streak}", f"days in a row, to {_day_label(recap.streak_end)}") \
-        if recap.streak_end else ("0", "days in a row")
-    body = (
-        f"<div class='big'><strong>{recap.active_days}</strong>"
-        f"<span>of {recap.days_elapsed}<br>days trained</span></div>"
-        + _row([streak, (f"{recap.days_elapsed - recap.active_days}", "rest days")])
-        + f"<div class='yr-grid'>{grid}</div><div class='legend'>{legend}</div>"
-    )
-    return _year_card(recap, "days", "Every day", body)
-
-
-def _year_running(recap: rm.YearRecap) -> str:
-    """Card 3: the km climb, the biggest month and week, the longest run."""
-    busiest = max(range(12), key=lambda i: (recap.month_km[i], -i))
-    lines = _line("Biggest month",
-                  f"{recap.month_km[busiest]:.0f} km · {date(recap.year, busiest + 1, 1):%B}")
-    if recap.best_week_start is not None:
-        end = recap.best_week_start + timedelta(days=6)
-        lines += _line("Biggest week", f"{recap.best_week_km:.1f} km · "
-                       f"{recap.best_week_start.day}–{_day_label(end)}")
-    if recap.longest_run_day is not None:
-        lines += _line("Longest run", f"{recap.longest_run_km:.1f} km · "
-                       f"{_day_label(recap.longest_run_day)}")
-    surface = f"{recap.treadmill_km:,.0f} km on the treadmill"
-    body = (
-        f"<div class='big'><strong>{recap.runs}</strong><span>runs</span></div>"
-        f"<p class='sub'>{recap.outdoor_km:,.0f} km outdoors · {surface}</p>"
-        f"<h3>Kilometres, added up</h3>{_climb_svg(recap.month_km, recap.through.month)}"
-        f"<div class='p-lines'>{lines}</div>"
-    )
-    return _year_card(recap, "running", "Running", body)
 
 
 def _hour_label(hour: int) -> str:
@@ -698,106 +523,466 @@ def _hour_label(hour: int) -> str:
     return f"{hour % 12 or 12} {'a.m.' if hour < 12 else 'p.m.'}"
 
 
-def _year_hours(recap: rm.YearRecap) -> str:
-    """Card 4: when the sessions happened."""
-    top = max(range(24), key=lambda h: (recap.start_hours[h], -h))
-    names = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
-    busiest = max(range(7), key=lambda d: (recap.weekday_counts[d], -d))
-    quietest = min(range(7), key=lambda d: (recap.weekday_counts[d], d))
-    lines = ""
-    if recap.earliest_start is not None:
-        lines += _line("Earliest start", f"{recap.earliest_start:%H:%M} · "
-                       f"{_day_label(recap.earliest_start.date())}")
-    lines += _line("Busiest day", f"{names[busiest]} · {recap.weekday_counts[busiest]}")
-    lines += _line("Quietest day", f"{names[quietest]} · {recap.weekday_counts[quietest]}")
-    body = (
-        f"<div class='big'><strong>{top % 12 or 12}</strong>"
-        f"<span>{'a.m.' if top < 12 else 'p.m.'} was<br>your hour</span></div>"
-        f"<p class='sub'>{recap.start_hours[top]} sessions started in the {_hour_label(top)} hour · "
-        f"{100 * recap.early_share:.0f}% before {_hour_label(rm.EARLY_HOUR)}</p>"
-        f"<h3>Sessions by starting hour</h3>{_hours_svg(recap.start_hours)}"
-        f"<div class='p-lines'>{lines}</div>"
+def _svg_text(x: float, y: float, text: str, size: float, fill: str, *,
+              weight: int = 800, anchor: str = "middle", extra: str = "") -> str:
+    """An SVG label styled by attributes, which the PNG export keeps."""
+    return (f"<text x='{x:.1f}' y='{y:.1f}' font-family=\"Archivo, sans-serif\" "
+            f"text-anchor='{anchor}' font-size='{size}' font-weight='{weight}' "
+            f"fill='{fill}'{extra}>{escape(text)}</text>")
+
+
+def wrapped_card(recap: rm.YearRecap, card_id: str, label: str, tone: str, body: str,
+                 fmt: CardFormat, backdrop: str = "") -> str:
+    """Wrap a year card body in its toned frame.
+
+    Parameters
+    ----------
+    recap : YearRecap
+        The year the card belongs to.
+    card_id : str
+        Short name of the card, used in its exported file name.
+    label : str
+        Accessible name of the card.
+    tone : str
+        ``ink``, ``paper`` or ``signal``.
+    body : str
+        The card's content.
+    fmt : CardFormat
+        The frame size.
+    backdrop : str, optional
+        Markup drawn behind the body, edge to edge.
+
+    Returns
+    -------
+    str
+        One ``<article>``. With a header the page number is left as
+        ``__PAGE__`` for :func:`year_story_cards`.
+    """
+    top = ""
+    if fmt.header:
+        when = f"{recap.year} Wrapped" + (" · so far" if recap.in_progress else "")
+        top = f"<div class='yr-top'><span>{when}</span><span>__PAGE__</span></div>"
+    name = card_id if fmt is STORY else f"{fmt.key}-{card_id}"
+    return (
+        f"<article class='story-card yr fmt-{fmt.key} tone-{tone}' data-card='{card_id}' "
+        f"data-file='wrapped-{recap.key}-{name}.png' aria-label='{escape(label)}'>"
+        f"<div class='p-grain'></div>{backdrop}"
+        f"{top}"
+        f"<div class='p-body'>{body}</div></article>"
     )
-    return _year_card(recap, "hours", "Top hour", body)
 
 
-def _year_top(recap: rm.YearRecap) -> str:
-    """Card 5: the five activities that took the most hours."""
-    ranked = recap.group_hours[:rm.YEAR_TOP_GROUPS]
-    if not ranked:
-        return ""
-    lead = ranked[0][1]
-    rows = "".join(
-        f"<li><span class='rk'>{i}</span><div><span class='lift'>{escape(name)}</span>"
-        f"<span class='meter'><i style='width:{100 * hours / lead:.0f}%'></i></span></div>"
-        f"<strong>{hours:.0f}<span>h</span></strong></li>"
-        for i, (name, hours) in enumerate(ranked, start=1)
+def kicker(text: str) -> str:
+    """The small condensed headline above a card's figure."""
+    return f"<div class='yr-kick'>{escape(text)}</div>"
+
+
+def hero(value: str, unit: str = "", size: int = STORY.hero_px) -> str:
+    """The card's one big figure; strings longer than five characters shrink to fit."""
+    fit = min(size, int(size * 5 / max(len(value), 5)))
+    small = f"<small>{escape(unit)}</small>" if unit else ""
+    return f"<div class='yr-hero' style='font-size:{fit}px'>{escape(value)}{small}</div>"
+
+
+def _caption(text: str) -> str:
+    return f"<p class='yr-cap'>{escape(text)}</p>"
+
+
+@dataclass(frozen=True)
+class CardPhoto:
+    """A photo placed inside a year card.
+
+    Parameters
+    ----------
+    src : str
+        Image URL or ``data:`` URI. The feed post inlines its photos, so the
+        page needs no file access.
+    focus : str
+        CSS ``object-position``: the part of the photo kept when it is cropped.
+    credit : str
+        Photographer, printed small; empty for none.
+    """
+
+    src: str
+    focus: str = "50% 50%"
+    credit: str = ""
+
+
+def _photo_backdrop(photo: CardPhoto, tone: str) -> str:
+    """The photo edge to edge behind the card, treated in the card's tone.
+
+    Ink cards keep the photo in colour under dark fades where the text sits.
+    Orange and paper cards print it in black and white through their own
+    colour (``mix-blend-mode: multiply``), so it reads as part of the poster.
+    """
+    credit = (f"<div class='yr-credit'>Photo: {escape(photo.credit)}</div>"
+              if photo.credit else "")
+    return (f"<div class='yr-bg t-{tone}'><img src='{escape(photo.src)}' alt='' "
+            f"style='object-position:{escape(photo.focus)}'>"
+            f"<div class='yr-tint'></div><div class='yr-fade'></div>{credit}</div>")
+
+
+# ---- 1. cover -------------------------------------------------------------
+
+def _cover_backdrop(month_km: tuple[float, ...], through_month: int, height: int,
+                    tallest: int, muted: str = _INK_SHADOW) -> str:
+    """Run km per month as full-bleed bars behind the cover, the peak in orange."""
+    width = CARD_WIDTH_PX
+    base = height - 20
+    peak = max(month_km + (1.0,))
+    busiest = max(range(12), key=lambda i: (month_km[i], -i))
+    slot = width / 12
+    parts = [f"<svg class='yr-backdrop' viewBox='0 0 {width} {height}' width='{width}' "
+             f"height='{height}' aria-hidden='true'>"]
+    for i, km in enumerate(month_km):
+        is_peak = i == busiest and km > 0
+        colour = SIGNAL if is_peak else muted
+        if i < through_month and km > 0:
+            h = tallest * km / peak
+            parts.append(f"<rect x='{i * slot + 1.5:.1f}' y='{base - h:.1f}' "
+                         f"width='{slot - 3:.1f}' height='{h:.1f}' fill='{colour}'/>")
+            if is_peak:
+                parts.append(_svg_text(i * slot + slot / 2, base - h - 6, f"{km:.0f}", 11, SIGNAL))
+        parts.append(_svg_text(i * slot + slot / 2, height - 6, _MONTH_LETTERS[i], 9,
+                               SIGNAL if is_peak else "#8A8279"))
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _year_cover(recap: rm.YearRecap, fmt: CardFormat, photo: CardPhoto | None = None) -> str:
+    """The year's run km over its months, and three totals.
+
+    With a photo, the photo fills the card, the figures sit low on it and the
+    monthly bars shrink to a strip along the bottom edge.
+    """
+    if recap.run_km > 0:
+        figure, unit = f"{recap.run_km:,.0f}", "kilometres run"
+    else:
+        figure, unit = f"{recap.hours:,.0f}", "hours trained"
+    trio = "".join(
+        f"<div><b>{value}</b><span>{escape(label)}</span></div>"
+        for value, label in ((f"{recap.active_days}", "days trained"),
+                             (f"{recap.hours:,.0f}", "hours"),
+                             (f"{recap.sessions}", "sessions"))
     )
-    rest = sum(h for _, h in recap.group_hours[rm.YEAR_TOP_GROUPS:])
-    tail = f"<p class='sub'>Everything else: {rest:.0f} h</p>" if rest >= 1 else ""
-    body = f"<p class='sub'>By hours spent</p><ol class='rank'>{rows}</ol>{tail}"
-    return _year_card(recap, "top", "Top five", body)
+    body = (f"<div class='yr-year'>{recap.year}</div>{hero(figure, size=fmt.hero_px)}"
+            f"<div class='yr-unit'>{unit}</div><div class='yr-trio'>{trio}</div>")
+    if photo is None:
+        backdrop = _cover_backdrop(recap.month_km, recap.through.month,
+                                   fmt.backdrop_px, fmt.bar_max_px)
+        return wrapped_card(recap, "cover", f"{recap.year} Wrapped", "ink", body, fmt,
+                            backdrop=backdrop)
+    strip = 84
+    backdrop = (_photo_backdrop(photo, "ink")
+                + _cover_backdrop(recap.month_km, recap.through.month, strip, 52,
+                                  muted="rgba(236,230,218,.3)"))
+    body = f"<div class='yr-low' style='padding-bottom:{strip + 6}px'>{body}</div>"
+    return wrapped_card(recap, "cover", f"{recap.year} Wrapped", "ink has-photo", body, fmt,
+                        backdrop=backdrop)
 
 
-def _year_races(recap: rm.YearRecap) -> str:
-    """Card 6: every race of the year with its result or watch time."""
-    if not recap.races:
-        return ""
-    rows = []
-    for day in recap.races:
-        if day.race.result:
-            result = f"<i class='pr'>{escape(day.race.result)}</i>"
-        elif day.seconds is not None:
-            km = f" · {day.km:.2f} km" if day.km else ""
-            result = f"{_fmt_watch(day.seconds)} watch{km}"
+# ---- 2. every day ---------------------------------------------------------
+
+def _day_class(mark: rm.DayMark) -> str:
+    """One kind per day for the year grid: a run first, then Hyrox, then gym."""
+    for kind in (rm.KIND_RUN, rm.KIND_HYROX, rm.KIND_GYM, rm.KIND_OTHER):
+        if kind in mark.kinds:
+            return kind
+    return "rest"
+
+
+def _year_grid_svg(recap: rm.YearRecap, row_h: float) -> str:
+    """Every day of the year, one row per month, the longest streak underlined."""
+    cell, gap, label_w = 8.2, 1.6, 14
+    streak_days: set[date] = set()
+    if recap.streak_end is not None:
+        streak_days = {recap.streak_end - timedelta(days=n) for n in range(recap.longest_streak)}
+    parts = [f"<svg class='bars' viewBox='0 0 {label_w + 31 * (cell + gap):.0f} {12 * row_h:.0f}' "
+             f"role='img' aria-label='Every day of the year'>"]
+    for m in range(12):
+        parts.append(_svg_text(0, m * row_h + cell, _MONTH_LETTERS[m], 9, INK, anchor="start"))
+    for mark in recap.calendar:
+        x = label_w + (mark.day.day - 1) * (cell + gap)
+        y = (mark.day.month - 1) * row_h
+        if mark.day in streak_days:
+            parts.append(f"<rect x='{x:.1f}' y='{y + cell + 2:.1f}' width='{cell + gap:.1f}' "
+                         f"height='2.4' fill='{SIGNAL}'/>")
+        kind = "future" if mark.day > recap.through else _day_class(mark)
+        if kind in ("future", "rest"):
+            opacity = ".2" if kind == "future" else ".45"
+            parts.append(f"<rect x='{x + 2.6:.1f}' y='{y + 2.6:.1f}' width='3' height='3' "
+                         f"fill='{INK}' opacity='{opacity}'/>")
+        elif kind == rm.KIND_RUN:
+            parts.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{cell}' height='{cell}' fill='{INK}'/>")
+        elif kind == rm.KIND_HYROX:
+            parts.append(f"<rect x='{x:.1f}' y='{y:.1f}' width='{cell}' height='{cell}' "
+                         f"fill='{SIGNAL}'/>")
         else:
-            result = "no activity recorded"
-        rows.append(
-            f"<li><span class='rd'>{_day_label(day.race.date)}</span>"
-            f"<div><span class='lift'>{escape(day.label)}</span><small>{result}</small></div></li>"
-        )
-    body = (f"<div class='big'><strong>{len(recap.races)}</strong><span>race<br>days</span></div>"
-            f"<ol class='rank races'>{''.join(rows)}</ol>")
-    return _year_card(recap, "races", "Races", body)
+            parts.append(f"<rect x='{x + .7:.1f}' y='{y + .7:.1f}' width='{cell - 1.4:.1f}' "
+                         f"height='{cell - 1.4:.1f}' fill='none' stroke='{INK}' stroke-width='1.4'/>")
+    parts.append("</svg>")
+    return "".join(parts)
 
 
-def _year_strength(recap: rm.YearRecap) -> str:
-    """Card 7: the year's work under the bar and its biggest climb."""
-    if not recap.working_sets:
-        return ""
-    gain = ""
-    if recap.gain is not None:
-        g = recap.gain
-        gain = (f"<h3>Biggest climb <em>— {escape(g.label)}, top set by month</em></h3>"
-                f"<p class='sub'>{g.start_kg:g} → {g.best_kg:g} kg</p>{_gain_svg(g)}")
-    body = (
-        f"<div class='big'><strong>{recap.tonnage_kg / 1000:.0f}</strong>"
-        f"<span>tonnes<br>moved</span></div>"
-        + _row([(f"{recap.reps:,}", "reps"), (f"{recap.working_sets:,}", "working sets")])
-        + gain
+def _year_days(recap: rm.YearRecap, fmt: CardFormat, photo: CardPhoto | None = None) -> str:
+    """Every day of the year, and the longest streak on it. The grid fills the
+    card, so it takes no photo."""
+    if photo is not None:
+        raise ValueError("the days card has no room for a photo")
+    streak = ""
+    if recap.streak_end is not None:
+        streak = f"Longest streak: {recap.longest_streak} days, to {_day_label(recap.streak_end)}"
+    legend = (
+        "<span><i class='sw sw-run'></i>Run</span>"
+        "<span><i class='sw sw-hyrox'></i>Hyrox</span>"
+        "<span><i class='sw sw-other'></i>Gym or other</span>"
+        "<span><i class='sw sw-streak'></i>Streak</span>"
     )
-    return _year_card(recap, "strength", "Strength", body)
+    body = (
+        kicker("Days trained")
+        + hero(f"{recap.active_days}", f"/{recap.days_elapsed}", size=fmt.hero_px)
+        + (_caption(streak) if streak else "")
+        + f"<div class='yr-fill'>{_year_grid_svg(recap, fmt.grid_row_px)}"
+        f"<div class='legend'>{legend}</div></div>"
+    )
+    return wrapped_card(recap, "days", "Days trained", "paper", body, fmt)
 
 
-def _year_closing(recap: rm.YearRecap) -> str:
-    """Card 8: the year in a few lines, and the countdown to the next race."""
-    lines = "".join(
-        f"<li><span class='n'>{i}</span><span>{escape(t)}</span></li>"
-        for i, t in enumerate(recap.takeaways, start=1)
-    ) or "<li><span class='n'>–</span><span>A quiet year.</span></li>"
-    countdown = ""
-    if recap.next_race is not None:
-        name = recap.next_race.event or recap.next_race.name.title()
-        countdown = (
-            f"<div class='count'><strong>{recap.days_to_next}</strong>"
-            f"<span>days to {escape(name)}<br>{_day_label(recap.next_race.date)} "
-            f"{recap.next_race.date:%B %Y}</span></div>"
-        )
-    return _year_card(recap, "closing", "In short", f"<ol class='notes'>{lines}</ol>{countdown}")
+# ---- 3. running -----------------------------------------------------------
+
+def _climb_svg(month_km: tuple[float, ...], through_month: int, fg: str, height: int) -> str:
+    """Cumulative run km as a solid stepped mass, the total at its summit."""
+    width, bottom = 320, 16
+    total = sum(month_km) or 1.0
+    slot = width / 12
+    points = [f"0,{height - bottom}"]
+    running = 0.0
+    for i in range(through_month):
+        running += month_km[i]
+        y = height - bottom - (height - bottom - 22) * running / total
+        points += [f"{slot * i:.1f},{y:.1f}", f"{slot * (i + 1):.1f},{y:.1f}"]
+    points.append(f"{slot * through_month:.1f},{height - bottom}")
+    labels = "".join(_svg_text(slot * i + 4, height - 3, _MONTH_LETTERS[i], 9, fg, anchor="start")
+                     for i in range(0, 12, 3))
+    summit = _svg_text(min(slot * through_month, width) - 2, 13, f"{sum(month_km):,.0f} km",
+                       14, SIGNAL, weight=900, anchor="end")
+    return (f"<svg class='bars' viewBox='0 0 {width} {height}' role='img' "
+            f"aria-label='Run km added up through the year'>"
+            f"<polygon points='{' '.join(points)}' fill='{fg}'/>{summit}{labels}</svg>")
+
+
+def _year_running(recap: rm.YearRecap, fmt: CardFormat, photo: CardPhoto | None = None) -> str:
+    """The runs, the km piling up, and where they were run.
+
+    With a photo, the photo fills the card and the climb rises over its lower
+    part.
+    """
+    if not recap.runs:
+        return ""
+    total = recap.outdoor_km + recap.treadmill_km or 1.0
+    split = (
+        "<div class='yr-split'>"
+        f"<span class='out' style='width:{100 * recap.outdoor_km / total:.1f}%'></span>"
+        f"<span class='mill' style='width:{100 * recap.treadmill_km / total:.1f}%'></span></div>"
+        "<div class='yr-split-lab'>"
+        f"<span>{recap.outdoor_km:,.0f} km outdoors</span>"
+        f"<span>{recap.treadmill_km:,.0f} km treadmill</span></div>"
+    )
+    climb_px = fmt.climb_px if photo is None else fmt.climb_px - 30
+    body = (kicker("Running") + hero(f"{recap.runs}", "runs", size=fmt.hero_px)
+            + "<div class='yr-fill'>"
+            f"{_climb_svg(recap.month_km, recap.through.month, PAPER, climb_px)}{split}</div>")
+    if photo is None:
+        return wrapped_card(recap, "running", "Running", "ink", body, fmt)
+    return wrapped_card(recap, "running", "Running", "ink has-photo", body, fmt,
+                        backdrop=_photo_backdrop(photo, "ink"))
+
+
+# ---- 4. top hour ----------------------------------------------------------
+
+
+def _clock_svg(start_hours: tuple[int, ...]) -> str:
+    """Sessions by starting hour on a 24-hour dial, midnight at the top.
+
+    Drawn for the orange card: ink spokes, the top hour in paper.
+    """
+    size, centre, inner, outer = 320, 160, 70, 158
+    peak = max(start_hours + (1,))
+    top_hour = max(range(24), key=lambda h: (start_hours[h], -h))
+    parts = [f"<svg class='bars' viewBox='0 0 {size} {size}' role='img' "
+             f"aria-label='Sessions by starting hour'>"]
+    for hour in range(24):
+        angle = math.radians(hour / 24 * 360 - 90)
+        tick = 7 if hour % 6 == 0 else 3
+        parts.append(
+            f"<line x1='{centre + (inner - 6) * math.cos(angle):.1f}' "
+            f"y1='{centre + (inner - 6) * math.sin(angle):.1f}' "
+            f"x2='{centre + (inner - 6 - tick) * math.cos(angle):.1f}' "
+            f"y2='{centre + (inner - 6 - tick) * math.sin(angle):.1f}' "
+            f"stroke='{INK}' stroke-width='1.5' opacity='.5'/>")
+    for hour, n in enumerate(start_hours):
+        if n == 0:
+            continue
+        angle = math.radians((hour + .5) / 24 * 360 - 90)
+        length = (outer - inner) * n / peak
+        x1, y1 = centre + inner * math.cos(angle), centre + inner * math.sin(angle)
+        x2 = centre + (inner + max(length, 2)) * math.cos(angle)
+        y2 = centre + (inner + max(length, 2)) * math.sin(angle)
+        colour = PAPER if hour == top_hour else INK
+        parts.append(f"<line x1='{x1:.1f}' y1='{y1:.1f}' x2='{x2:.1f}' y2='{y2:.1f}' "
+                     f"stroke='{colour}' stroke-width='14'/>")
+    for hour, text in ((0, "12am"), (6, "6am"), (12, "noon"), (18, "6pm")):
+        angle = math.radians(hour / 24 * 360 - 90)
+        parts.append(_svg_text(centre + 44 * math.cos(angle), centre + 44 * math.sin(angle) + 3,
+                               text, 9, INK, weight=700, extra=" opacity='.7'"))
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _year_hours(recap: rm.YearRecap, fmt: CardFormat, photo: CardPhoto | None = None) -> str:
+    """When the sessions started. With a photo, the photo is printed through
+    the orange, and the dial and caption move to a solid strip along the bottom,
+    out of its way."""
+    if not sum(recap.start_hours):
+        return ""
+    top = max(range(24), key=lambda h: (recap.start_hours[h], -h))
+    head = (
+        kicker("Early riser" if top < rm.EARLY_HOUR else "Your hour")
+        + hero(f"{top % 12 or 12}", "a.m." if top < 12 else "p.m.", size=fmt.hero_px)
+    )
+    caption = _caption(f"{100 * recap.early_share:.0f}% of sessions started before "
+                       f"{_hour_label(rm.EARLY_HOUR)}")
+    if photo is None:
+        body = (head + caption + f"<div class='yr-centre' style='width:{fmt.clock_px}px'>"
+                f"{_clock_svg(recap.start_hours)}</div>")
+        return wrapped_card(recap, "hours", "Top hour", "signal", body, fmt)
+    body = (head + f"<div class='yr-foot'><div class='yr-corner'>{_clock_svg(recap.start_hours)}"
+            f"</div>{caption}</div>")
+    return wrapped_card(recap, "hours", "Top hour", "signal has-photo", body, fmt,
+                        backdrop=_photo_backdrop(photo, "signal"))
+
+
+# ---- 5. the mix -----------------------------------------------------------
+
+# Fill, text colour and border of each block, in rank order. "Everything else"
+# always takes the dashed outline.
+_MIX_STYLES = (
+    (INK, PAPER, INK),
+    (SIGNAL, INK, SIGNAL),
+    (PAPER, INK, INK),
+    (_INK_SOFT, PAPER, _INK_SOFT),
+    (PAPER, INK, INK),
+)
+# A group gets its own block when it would be at least this tall in the story
+# format, so the story and the post list the same groups.
+_MIX_MIN_BLOCK_PX = 30
+
+
+def _year_mix(recap: rm.YearRecap, fmt: CardFormat, photo: CardPhoto | None = None) -> str:
+    """Hours by activity as one column, each block sized by its share. With a
+    photo, the photo is printed through the paper and the column narrows to
+    leave it room."""
+    if not recap.group_hours:
+        return ""
+    total = sum(h for _, h in recap.group_hours) or 1.0
+    shown = [(name, h) for name, h in recap.group_hours[:rm.YEAR_TOP_GROUPS]
+             if STORY.mix_px * h / total >= _MIX_MIN_BLOCK_PX]
+    rest = total - sum(h for _, h in shown)
+    blocks = []
+    for i, (name, hours) in enumerate(shown):
+        fill, text, border = _MIX_STYLES[i]
+        blocks.append((name, hours, f"background:{fill};color:{text};border:1.5px solid {border}"))
+    if rest >= 1:
+        blocks.append(("Everything else", rest, f"background:{PAPER};color:{INK};"
+                                                f"border:1.5px dashed {INK}"))
+    html = "".join(
+        f"<div class='yr-block' style='flex:{hours:.1f} 1 0;{style}'>"
+        f"<span>{escape(name)}</span><strong>{hours:.0f}<small>h</small></strong></div>"
+        for name, hours, style in blocks
+    )
+    body = (kicker("The mix") + hero(f"{recap.hours:,.0f}", "hours", size=fmt.hero_px)
+            + f"<div class='yr-fill yr-mix' style='height:{fmt.mix_px}px'>{html}</div>")
+    if photo is None:
+        return wrapped_card(recap, "mix", "The mix", "paper", body, fmt)
+    return wrapped_card(recap, "mix", "The mix", "paper has-photo", body, fmt,
+                        backdrop=_photo_backdrop(photo, "paper"))
+
+
+# The cards in story order, by id. Each returns "" when it has nothing to show.
+YEAR_CARDS = {
+    "cover": _year_cover,
+    "days": _year_days,
+    "running": _year_running,
+    "hours": _year_hours,
+    "mix": _year_mix,
+}
+
+
+def year_title_card(recap: rm.YearRecap, fmt: CardFormat = STORY,
+                    photo: CardPhoto | None = None) -> str:
+    """The opening slide: the year and the word "Wrapped", over a photo if given.
+
+    The Recap tab's story opens on its cover card instead; the feed post, whose
+    cards carry no header, starts here so the year is named once.
+
+    Parameters
+    ----------
+    recap : YearRecap
+        The year.
+    fmt : CardFormat, optional
+        The frame size.
+    photo : CardPhoto, optional
+        The photo to fill the slide.
+
+    Returns
+    -------
+    str
+        One ``<article>``.
+    """
+    body = (f"<div class='yr-low'><div class='yr-title-year'>{recap.year}</div>"
+            f"<div class='yr-title-word'>Wrapped</div></div>")
+    if photo is None:
+        return wrapped_card(recap, "title", recap.title, "ink", body, fmt)
+    return wrapped_card(recap, "title", recap.title, "ink has-photo", body, fmt,
+                        backdrop=_photo_backdrop(photo, "ink"))
+
+
+# Cards that can hold a photo: the days grid fills its card.
+PHOTO_CARDS = frozenset({"cover", "running", "hours", "mix"})
+
+
+def year_card(recap: rm.YearRecap, card_id: str, fmt: CardFormat = STORY,
+              photo: CardPhoto | None = None) -> str:
+    """Render one year card by id.
+
+    Parameters
+    ----------
+    recap : YearRecap
+        Output of :func:`dashboard.recap_metrics.build_year_recap`.
+    card_id : str
+        A key of :data:`YEAR_CARDS`.
+    fmt : CardFormat, optional
+        The frame size, the 9:16 story by default.
+    photo : CardPhoto, optional
+        A photo to place inside the card. Every card but ``days`` takes one.
+
+    Returns
+    -------
+    str
+        One ``<article>``, or an empty string when the card has nothing to show.
+
+    Raises
+    ------
+    KeyError
+        For an unknown ``card_id``.
+    ValueError
+        For a photo on the ``days`` card.
+    """
+    return YEAR_CARDS[card_id](recap, fmt, photo)
 
 
 def year_story_cards(recap: rm.YearRecap) -> list[str]:
-    """Render the year's Wrapped cards, skipping those with nothing to show.
+    """Render the year's Wrapped story, skipping cards with nothing to show.
 
     Parameters
     ----------
@@ -807,15 +992,9 @@ def year_story_cards(recap: rm.YearRecap) -> list[str]:
     Returns
     -------
     list of str
-        One ``<article>`` per card, cover first and the closing card last,
-        each numbered ``n/total``.
+        One ``<article>`` per card, cover first, each numbered ``n/total``.
     """
-    cards = [_year_cover(recap), _year_days(recap)]
-    if recap.runs:
-        cards += [_year_running(recap)]
-    cards += [_year_hours(recap), _year_top(recap), _year_races(recap),
-              _year_strength(recap), _year_closing(recap)]
-    cards = [c for c in cards if c]
+    cards = [c for c in (year_card(recap, card_id) for card_id in YEAR_CARDS) if c]
     total = len(cards)
     return [c.replace("__PAGE__", f"{i:02d}/{total:02d}", 1) for i, c in enumerate(cards, 1)]
 
@@ -857,13 +1036,6 @@ _NOTES = (
     "The closing lines come from fixed rules over the other cards.",
     "The year's Wrapped counts 1 January to the build date. Its calendar colours "
     "each day by one session: a run first, then Hyrox, then gym or other.",
-    "A race's time is the official result where one is recorded, otherwise the "
-    "watch time of that day's race effort (the hardest run, or the longest "
-    "session for a HYROX-format race), so a GPS-short course shows its real "
-    "distance.",
-    "The year's biggest climb is the lift whose heaviest monthly top set rose "
-    "most over its first month with data, settled sets only, with at least three "
-    "months logged. Reps and tonnes count every working set.",
 )
 
 
@@ -1001,8 +1173,8 @@ body.recap-locked { overflow: hidden; }
 .p-top { display: flex; justify-content: space-between; font-size: 11px; font-weight: 600;
   border-bottom: 2px solid __INK__; padding-bottom: 6px; white-space: nowrap; }
 .p-title { margin: 12px 0 0; font-family: inherit; font-stretch: 62%; font-weight: 900;
-  font-size: 66px; line-height: .86; letter-spacing: -.01em; text-transform: uppercase;
-  color: __INK__; white-space: nowrap; }
+  font-size: 66px; line-height: .86; letter-spacing: -.01em; word-spacing: .12em;
+  text-transform: uppercase; color: __INK__; white-space: nowrap; }
 .p-body { flex: 1; display: flex; flex-direction: column; min-height: 0; }
 .big { display: flex; align-items: flex-end; gap: 8px; margin-top: 6px; }
 .big strong { font-stretch: 62%; font-weight: 900; font-size: 128px; line-height: .8;
@@ -1106,26 +1278,79 @@ body.recap-locked { overflow: hidden; }
 .count strong { font-stretch: 62%; font-weight: 900; font-size: 120px; line-height: .8;
   color: __SIGNAL__; letter-spacing: -.03em; }
 .count span { font-size: 17px; font-weight: 800; line-height: 1.1; padding-bottom: 4px; }
-.p-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
-.yr-grid { margin-top: 16px; }
-.sub.after-big { margin-top: 16px; }
-.sw-dot { width: 4px; height: 4px; background: __INK__; opacity: .45; margin: 0 3px; }
-.rank { list-style: none; margin: 6px 0 0; padding: 0; }
-.rank li { display: flex; align-items: center; gap: 10px; border-top: 1px solid __INK__;
-  padding: 12px 0; }
-.rank li:last-child { border-bottom: 1px solid __INK__; }
-.rank li > div { flex: 1; min-width: 0; }
-.rank .rk { font-stretch: 62%; font-weight: 900; font-size: 34px; line-height: .9;
-  color: __SIGNAL__; width: 18px; }
-.rank strong { font-stretch: 70%; font-weight: 900; font-size: 30px; line-height: 1; }
-.rank strong span { font-size: 13px; font-stretch: 100%; font-weight: 700; margin-left: 2px; }
-.rank small { display: block; font-size: 11.5px; font-weight: 500; margin-top: 2px; }
-.meter { display: block; height: 6px; margin-top: 5px; }
-.meter i { display: block; height: 100%; background: __INK__; }
-.races li { padding: 7px 0; }
-.rd { font-stretch: 75%; font-weight: 800; font-size: 15px; width: 52px; flex: none; }
-""".replace("__PAPER__", PAPER).replace("__INK__", INK).replace(
-    "__SIGNAL__", SIGNAL).replace("__GRAIN__", _GRAIN)
+/* ---------- recap: the yearly Wrapped (one idea per card, toned frames) ---------- */
+.story-card.tone-ink { background: __INK__; color: __PAPER__; }
+.story-card.tone-signal { background: __SIGNAL__; color: __INK__; }
+.yr-top { position: relative; display: flex; justify-content: space-between; font-size: 10px;
+  font-weight: 700; letter-spacing: .14em; text-transform: uppercase; white-space: nowrap; }
+.yr-backdrop { position: absolute; left: 0; bottom: 0; }
+.yr-kick { margin-top: 22px; font-stretch: 62%; font-weight: 900; font-size: 30px;
+  line-height: .9; letter-spacing: .01em; word-spacing: .12em; text-transform: uppercase; }
+.yr-hero { margin-top: 12px; font-stretch: 62%; font-weight: 900; line-height: .8;
+  letter-spacing: -.03em; white-space: nowrap; }
+.yr-hero small { font-size: 34px; letter-spacing: 0; margin-left: 5px; }
+.yr-cap { margin: 12px 0 0; font-weight: 800; font-size: 15px; line-height: 1.2; }
+.yr-unit { margin-top: 18px; font-weight: 800; font-size: 18px; line-height: 1.15; }
+.yr-fill { margin-top: auto; }
+.yr-centre { margin: auto 0; align-self: center; }
+.yr-year { margin-top: 30px; font-stretch: 62%; font-weight: 900; font-size: 40px;
+  line-height: .8; letter-spacing: -.02em; color: __SIGNAL__; }
+.yr-trio { display: flex; gap: 22px; margin-top: 18px; }
+.yr-trio b { display: block; font-stretch: 62%; font-weight: 900; font-size: 34px; line-height: .9; }
+.yr-trio span { font-size: 11px; font-weight: 600; opacity: .7; }
+.sw-streak { width: 12px; height: 3px; background: __SIGNAL__; }
+.yr-split { display: flex; height: 14px; margin-top: 14px; gap: 3px; }
+.yr-split .out { background: __PAPER__; }
+.yr-split .mill { background: repeating-linear-gradient(135deg, __PAPER__ 0 1.6px, transparent 1.6px 4.5px);
+  border: 1.5px solid __PAPER__; box-sizing: border-box; }
+.yr-split-lab { display: flex; justify-content: space-between; margin-top: 6px; font-size: 11px;
+  font-weight: 700; }
+.yr-mix { display: flex; flex-direction: column; gap: 3px; }
+.yr-block { display: flex; justify-content: space-between; align-items: center; min-height: 0;
+  padding: 0 10px; box-sizing: border-box; overflow: hidden; }
+.yr-block span { font-weight: 800; font-size: 13px; }
+.yr-block strong { font-stretch: 62%; font-weight: 900; font-size: 24px; line-height: 1; }
+.yr-block small { font-size: 12px; font-stretch: 100%; font-weight: 700; margin-left: 2px; }
+.story-card.fmt-post { height: 480px; }
+.yr-bg { position: absolute; inset: 0; overflow: hidden; }
+.yr-bg img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.yr-tint, .yr-fade { position: absolute; inset: 0; }
+.yr-bg.t-ink .yr-fade { background: linear-gradient(180deg, rgba(22,19,15,.72) 0%,
+  rgba(22,19,15,.15) 26%, rgba(22,19,15,.1) 40%, rgba(22,19,15,.78) 68%, rgba(22,19,15,.95) 100%); }
+.yr-bg.t-signal img { filter: grayscale(1) contrast(1.05) brightness(1.35); }
+.yr-bg.t-signal .yr-tint { background: __SIGNAL__; mix-blend-mode: multiply; }
+.yr-bg.t-signal .yr-fade { background: linear-gradient(180deg, __SIGNAL__ 0%,
+  rgba(255,77,0,.85) 22%, rgba(255,77,0,0) 38%, rgba(255,77,0,0) 60%, rgba(255,77,0,.92) 74%,
+  __SIGNAL__ 80%); }
+.yr-bg.t-paper img { filter: grayscale(1) contrast(1.1) brightness(1.1); }
+.yr-bg.t-paper .yr-tint { background: __PAPER__; mix-blend-mode: multiply; }
+.yr-bg.t-paper .yr-fade { background: linear-gradient(180deg, __PAPER__ 0%,
+  rgba(236,230,218,.9) 30%, rgba(236,230,218,0) 50%); }
+.has-photo .p-grain { display: none; }
+.has-photo .yr-kick, .has-photo .yr-hero, .has-photo .yr-year, .has-photo .yr-unit,
+.has-photo .yr-trio { position: relative; }
+.tone-ink.has-photo .yr-hero, .tone-ink.has-photo .yr-kick { text-shadow: 0 1px 14px rgba(0,0,0,.45); }
+.yr-low { margin-top: auto; }
+.yr-title-year { position: relative; font-stretch: 62%; font-weight: 900; font-size: 150px;
+  line-height: .8; letter-spacing: -.03em; color: __SIGNAL__; }
+.yr-title-word { position: relative; margin-top: 6px; font-stretch: 62%; font-weight: 900;
+  font-size: 84px; line-height: .85; text-transform: uppercase; }
+.yr-credit { position: absolute; right: 6px; top: 46%; writing-mode: vertical-rl;
+  font-size: 7.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
+  color: __PAPER__; opacity: .8; }
+.yr-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; }
+.yr-corner { flex: 0 0 116px; margin: -4px 0 -4px -6px; }
+.yr-foot .yr-cap { margin: 0; }
+.has-photo .yr-mix { width: 58%; }
+.fmt-post .yr-kick { margin-top: 16px; font-size: 26px; }
+.fmt-post .yr-hero small { font-size: 28px; }
+.fmt-post .yr-year { margin-top: 18px; }
+.fmt-post .yr-unit, .fmt-post .yr-trio { margin-top: 12px; }
+.fmt-post .yr-cap { margin-top: 10px; }
+.fmt-post .yr-block strong { font-size: 20px; }
+.fmt-post .yr-block span { font-size: 12px; }
+""".replace("__PAPER__", PAPER).replace(
+    "__INK__", INK).replace("__SIGNAL__", SIGNAL).replace("__GRAIN__", _GRAIN)
 
 
 # Viewer behaviour. Kept as a plain string so the braces need no doubling;
@@ -1218,10 +1443,14 @@ _RECAP_SCRIPT = """
   function cardBlob(card) {
     if (blobCache.has(card)) { return Promise.resolve(blobCache.get(card)); }
     if (!window.htmlToImage) { return Promise.reject(new Error('export library not loaded')); }
+    // The export paints its own background over the card's, so pass the card's
+    // own colour: Wrapped cards come in ink and orange as well as paper.
+    var bg = getComputedStyle(card).backgroundColor;
+    if (!bg || bg === 'rgba(0, 0, 0, 0)') { bg = '__PAPER__'; }
     return document.fonts.ready.then(function () {
       return window.htmlToImage.toBlob(card, {
         width: CARD_W, height: CARD_H, pixelRatio: EXPORT_RATIO,
-        backgroundColor: '__PAPER__', style: { opacity: '1', transition: 'none' }
+        backgroundColor: bg, style: { opacity: '1', transition: 'none' }
       });
     }).then(function (blob) { blobCache.set(card, blob); return blob; });
   }

@@ -862,10 +862,6 @@ _YEAR_GROUP = {
 # The ranked list on the top-five card.
 YEAR_TOP_GROUPS = 5
 
-# A lift needs settled top sets in at least this many months before its
-# first-to-best change is reported: one month is a single session, not a climb.
-MIN_GAIN_MONTHS = 3
-
 # Sessions starting before this hour count as early.
 EARLY_HOUR = 8
 
@@ -892,33 +888,6 @@ class RaceDay:
     def label(self) -> str:
         """Display name: the event's own name, else the race label."""
         return self.race.event or self.race.name
-
-
-@dataclass(frozen=True)
-class LiftGain:
-    """The year's largest settled top-set climb on one lift.
-
-    Parameters
-    ----------
-    label : str
-        Lift name, as on the strength tab.
-    monthly : tuple of (datetime.date, float)
-        First day of each month with a settled top set, and that month's
-        heaviest top set in kg.
-    """
-
-    label: str
-    monthly: tuple[tuple[date, float], ...]
-
-    @property
-    def start_kg(self) -> float:
-        """Top set of the first month with data."""
-        return self.monthly[0][1]
-
-    @property
-    def best_kg(self) -> float:
-        """Heaviest monthly top set of the year."""
-        return max(kg for _, kg in self.monthly)
 
 
 @dataclass(frozen=True)
@@ -971,22 +940,14 @@ class YearRecap:
         Sessions by weekday, Monday first.
     earliest_start : pandas.Timestamp or None
         The session that started earliest in the day.
-    reps : int
-        Reps across every working set, guessed movements included.
-    working_sets : int
-        Working sets recorded.
     tonnage_kg : float
         Load times reps across those sets.
-    gain : LiftGain or None
-        The lift with the largest first-month-to-best climb, settled sets only.
     races : tuple of RaceDay
         Races raced by ``through``, in date order.
     next_race : Race or None
         The first race after ``through``.
     days_to_next : int or None
         Days from ``through`` to it.
-    takeaways : tuple of str
-        Closing lines from fixed rules.
     """
 
     year: int
@@ -1012,14 +973,10 @@ class YearRecap:
     start_hours: tuple[int, ...]
     weekday_counts: tuple[int, ...]
     earliest_start: pd.Timestamp | None
-    reps: int
-    working_sets: int
     tonnage_kg: float
-    gain: LiftGain | None
     races: tuple[RaceDay, ...]
     next_race: Race | None
     days_to_next: int | None
-    takeaways: tuple[str, ...] = field(default_factory=tuple)
 
     @property
     def key(self) -> str:
@@ -1156,36 +1113,6 @@ def _best_week(valid: pd.DataFrame, first: date, through: date) -> tuple[date | 
     return best[0], round(float(best[1]), 1)
 
 
-def _lift_gain(sets: pd.DataFrame, first: date, through: date) -> LiftGain | None:
-    """The settled lift whose year-best top set rose most over its first month.
-
-    Measured in kg, first month with data to the heaviest month after it. A
-    lift whose best came in its first month has no climb and is skipped.
-    """
-    tops = sm.top_sets(sets)
-    if tops.empty:
-        return None
-    tops = tops[_between(tops["day"], first, through)]
-    best: LiftGain | None = None
-    best_gain = 0.0
-    for label, rows in tops.groupby("label"):
-        monthly = (
-            rows.assign(month=rows["day"].map(month_start))
-            .groupby("month")["weight_kg"].max()
-            .sort_index()
-        )
-        if len(monthly) < MIN_GAIN_MONTHS:
-            continue
-        candidate = LiftGain(
-            label=str(label),
-            monthly=tuple((m, float(kg)) for m, kg in monthly.items()),
-        )
-        gain = candidate.best_kg - candidate.start_kg
-        if gain > best_gain:
-            best, best_gain = candidate, gain
-    return best
-
-
 def _race_day(race: Race, activities: pd.DataFrame) -> RaceDay:
     """Find the race-day activity: the longest for a station race, else the
     run with the highest average heart rate (warm-ups and cool-downs are
@@ -1209,40 +1136,6 @@ def _race_day(race: Race, activities: pd.DataFrame) -> RaceDay:
         seconds=None if pd.isna(seconds) else float(seconds),
         km=None if km is None else round(km, 2),
     )
-
-
-def year_takeaways(recap: YearRecap) -> tuple[str, ...]:
-    """Derive the closing card's lines from fixed rules.
-
-    Parameters
-    ----------
-    recap : YearRecap
-        The year, with every figure already built.
-
-    Returns
-    -------
-    tuple of str
-        Up to four lines, each checkable against another card.
-    """
-    lines: list[str] = []
-    if recap.run_km > 0:
-        busiest = max(range(12), key=lambda i: (recap.month_km[i], -i))
-        month_name = date(recap.year, busiest + 1, 1).strftime("%B")
-        lines.append(f"Busiest month: {month_name}, {recap.month_km[busiest]:.0f} km run.")
-    if recap.best_week_start is not None:
-        end = recap.best_week_start + timedelta(days=6)
-        lines.append(
-            f"Biggest week: {recap.best_week_km:.1f} km, "
-            f"{recap.best_week_start.day} {recap.best_week_start:%b} to {end.day} {end:%b}."
-        )
-    if recap.longest_run_day is not None:
-        lines.append(
-            f"Longest run: {recap.longest_run_km:.1f} km on "
-            f"{recap.longest_run_day.day} {recap.longest_run_day:%B}."
-        )
-    if recap.sessions:
-        lines.append(f"{100 * recap.early_share:.0f}% of sessions started before {EARLY_HOUR} a.m.")
-    return tuple(lines[:4])
 
 
 def build_year_recap(
@@ -1319,7 +1212,6 @@ def build_year_recap(
         year_sets = strength_sets
     else:
         year_sets = strength_sets[_between(strength_sets["day"], first, through)]
-    reps = int(year_sets["reps"].fillna(0).sum()) if not year_sets.empty else 0
     tonnage = (
         float((year_sets["weight_kg"].fillna(0) * year_sets["reps"].fillna(0)).sum())
         if not year_sets.empty else 0.0
@@ -1333,7 +1225,7 @@ def build_year_recap(
     upcoming = [r for r in races if r.date > through]
     next_race = min(upcoming, key=lambda r: r.date) if upcoming else None
 
-    recap = YearRecap(
+    return YearRecap(
         year=year,
         through=through,
         days_elapsed=(through - first).days + 1,
@@ -1359,12 +1251,8 @@ def build_year_recap(
         start_hours=start_hours,
         weekday_counts=weekday_counts,
         earliest_start=earliest,
-        reps=reps,
-        working_sets=len(year_sets),
         tonnage_kg=round(tonnage),
-        gain=_lift_gain(strength_sets, first, through),
         races=raced,
         next_race=next_race,
         days_to_next=(next_race.date - through).days if next_race else None,
     )
-    return replace(recap, takeaways=year_takeaways(recap))

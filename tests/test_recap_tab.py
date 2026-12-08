@@ -138,7 +138,11 @@ def test_the_export_is_a_1080_by_1920_story() -> None:
     assert rt.EXPORT_WIDTH_PX / rt.CARD_WIDTH_PX == 3
     assert rt.CARD_HEIGHT_PX * 3 == 1920
     assert "EXPORT_RATIO = 3" in rt.recap_script()
-    assert f"backgroundColor: '{rt.PAPER}'" in rt.recap_script()
+    # Each card exports on its own background (Wrapped cards are ink or orange
+    # too), with paper as the fallback.
+    script = rt.recap_script()
+    assert "getComputedStyle(card).backgroundColor" in script
+    assert f"bg = '{rt.PAPER}'" in script
 
 
 def test_no_months_renders_nothing() -> None:

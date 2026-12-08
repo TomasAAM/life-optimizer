@@ -134,24 +134,59 @@ same number of days of the month before, not the whole month.
 
 Each calendar year also gets a **Wrapped** story, listed first in the picker
 (`build_year_recap` in `recap_metrics.py`, `year_story_cards` in
-`recap_tab.py`). It uses the same frame, palette, viewer and export as the
-months. Its eight cards:
+`recap_tab.py`). It uses the same viewer and export as the months, but each
+card carries one idea, one big figure and one chart, on a background that
+rotates between ink, paper and orange. Its five cards:
 
-1. **Cover:** run km, hours, sessions, active days, and run km per month.
-2. **Every day:** active days, the longest streak with its end date, and a grid
-   of every day (one row per month), coloured by its main session.
-3. **Running:** runs, outdoor vs treadmill km, cumulative km, the biggest month
-   and Monday-to-Sunday week, and the longest run.
-4. **Top hour:** sessions by local starting hour, the share before 8 a.m., the
-   earliest start, and the busiest and quietest weekday.
-5. **Top five:** session types ranked by hours. An indoor-cardio class and a
-   multisport simulation both count as "Hyrox and classes".
-6. **Races:** every race in `DEFAULT_CONFIG.races` up to today. Each shows its
-   official `Race.result` where one is recorded, or else the watch time and
-   distance of that day's race effort.
-7. **Strength:** reps, working sets and tonnes, plus the lift whose settled top
-   set climbed most from its first month (at least three months logged).
-8. **In short:** fixed-rule lines and the countdown to the next race.
+1. **Cover:** run km, with active days, hours and sessions; run km per month
+   fills the back of the card.
+2. **Days trained:** active days, and a grid of every day (one row per month),
+   coloured by its main session, with the longest streak underlined.
+3. **Running:** runs, cumulative km, and outdoor vs treadmill km.
+4. **Early riser / Your hour:** the most common starting hour on a 24-hour
+   dial, and the share of sessions before 8 a.m.
+5. **The mix:** hours by session type as one column. An indoor-cardio class and
+   a multisport simulation both count as "Hyrox and classes".
+
+A card with nothing to show is skipped. Each card exports on its own
+background colour.
+
+### Wrapped as an Instagram post
+
+`python -m dashboard.wrapped_post` renders the same five cards as a 3:4
+carousel (1080 × 1440, the tallest size the feed shows uncropped), with your
+photos as the slides themselves: each photo fills its card edge to edge, and the
+figures and charts sit on it. Ink cards keep the photo in colour under dark
+fades; the orange and paper cards print it in black and white through their own
+colour. The days grid fills its card, so it takes no photo. The post opens on a
+title slide (the year and "Wrapped" over a photo), so the cards drop the
+"2026 Wrapped · so far" header line. Photos are personal, so this never
+touches the public dashboard: the slide list, the photos and the output all live
+under `data/`, which git ignores.
+
+1. Put the photos and a slide list in `data/wrapped_photos/post.json`:
+
+   ```json
+   {
+     "year": 2026,
+     "slides": [
+       {"card": "title", "photo": "portrait.jpg", "focus": "50% 40%"},
+       {"card": "cover", "photo": "rope.jpg", "focus": "50% 18%"},
+       {"card": "days"},
+       {"card": "running", "photo": "race.jpg", "focus": "75% 30%", "credit": "Photographer"},
+       {"card": "hours", "photo": "gym.jpg", "focus": "50% 30%"},
+       {"card": "mix", "photo": "carry.jpg", "focus": "60% 40%"}
+     ]
+   }
+   ```
+
+   `card` is `title`, `cover`, `days`, `running`, `hours` or `mix`; `photo` is
+   optional (not on `days`).
+   `focus` is a CSS `object-position`: the part of the photo kept when it is
+   cropped. `credit` prints "Photo: …" small on the slide.
+2. Run `python -m dashboard.wrapped_post` (it reads Supabase like the build).
+3. Open `data/wrapped_post/index.html` and press **Download all**: one PNG per
+   slide, numbered in carousel order.
 
 A year in progress is counted up to the build date and marked "so far". In
 December and January the tab opens on the Wrapped (the current year in

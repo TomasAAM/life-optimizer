@@ -3,7 +3,7 @@
 Like the monthly recap, the year restates numbers other tabs show, so the
 failures worth pinning are quiet ones: a streak cut at a month boundary, a
 start hour shifted to UTC, a future session counted, a warm-up jog reported as
-the race, or a one-month lift announced as the year's climb.
+the race, or a guessed lift left out of the tonnes moved.
 """
 
 from __future__ import annotations
@@ -175,43 +175,16 @@ class TestRaces:
         assert day.seconds is None
 
 
-class TestLiftGain:
-    @staticmethod
-    def _gym(days: list[str]) -> pd.DataFrame:
-        return _frame([_activity(d, activity_type="strength_training", km=0.0) for d in days])
-
-    def test_the_biggest_climb_needs_three_months(self) -> None:
-        activities = self._gym(["2026-08-05", "2026-09-05"])
-        sets = _sets(activities, [{"activity_id": 1, "weight_kg": 100.0},
-                                  {"activity_id": 2, "weight_kg": 150.0}])
-        assert _year(activities, sets).gain is None
-
-    def test_the_biggest_kg_climb_wins(self) -> None:
-        activities = self._gym(["2026-07-05", "2026-08-05", "2026-09-05"] * 2)
-        sets = _sets(activities, [
-            {"activity_id": 1, "weight_kg": 130.0},
-            {"activity_id": 2, "weight_kg": 140.0},
-            {"activity_id": 3, "weight_kg": 160.0},
-            {"activity_id": 4, "weight_kg": 10.0, "category": "PULL_UP",
-             "exercise_name": "WEIGHTED_PULL_UP"},
-            {"activity_id": 5, "weight_kg": 15.0, "category": "PULL_UP",
-             "exercise_name": "WEIGHTED_PULL_UP"},
-            {"activity_id": 6, "weight_kg": 25.0, "category": "PULL_UP",
-             "exercise_name": "WEIGHTED_PULL_UP"},
-        ])
-        gain = _year(activities, sets).gain
-        assert gain.start_kg == 130.0 and gain.best_kg == 160.0
-
-    def test_a_guessed_set_never_makes_the_climb(self) -> None:
-        activities = self._gym(["2026-07-05", "2026-08-05", "2026-09-05"])
+class TestTonnage:
+    def test_a_guessed_set_still_counts_toward_the_tonnes(self) -> None:
+        activities = _frame([_activity(d, activity_type="strength_training", km=0.0)
+                             for d in ("2026-07-05", "2026-08-05", "2026-09-05")])
         sets = _sets(activities, [
             {"activity_id": 1, "weight_kg": 100.0},
             {"activity_id": 2, "weight_kg": 105.0},
             {"activity_id": 3, "weight_kg": 200.0, "probability_pct": 45.0},
         ])
-        recap = _year(activities, sets)
-        assert recap.gain is None  # the settled months are only July and August
-        assert recap.tonnage_kg == pytest.approx(3 * (100 + 105 + 200))
+        assert _year(activities, sets).tonnage_kg == pytest.approx(3 * (100 + 105 + 200))
 
 
 class TestCards:
@@ -228,6 +201,55 @@ class TestCards:
                  Race("hyrox", date(2027, 3, 6), event="HYROX Santiago"))
         return _year(activities, races=races)
 
+    def test_the_story_is_five_cards_with_alternating_tones(self) -> None:
+        cards = rt.year_story_cards(self._recap())
+        ids = [re.search(r"data-card='([^']+)'", c).group(1) for c in cards]
+        assert ids == ["cover", "days", "running", "hours", "mix"]
+        tones = [re.search(r"tone-([a-z]+)", c).group(1) for c in cards]
+        assert tones == ["ink", "paper", "ink", "signal", "paper"]
+
+    def test_a_year_without_runs_skips_the_running_card(self) -> None:
+        recap = _year(_frame([_activity("2026-03-01", activity_type="strength_training",
+                                        km=0.0)]))
+        ids = [re.search(r"data-card='([^']+)'", c).group(1) for c in rt.year_story_cards(recap)]
+        assert "running" not in ids
+
+    def test_the_post_format_has_no_header_and_is_named_apart(self) -> None:
+        recap = self._recap()
+        for card_id in rt.YEAR_CARDS:
+            card = rt.year_card(recap, card_id, rt.POST)
+            assert "fmt-post" in card
+            assert "yr-top" not in card and "__PAGE__" not in card
+            assert "so far" not in card
+            assert f"data-file='wrapped-2026-post-{card_id}.png'" in card
+
+    def test_the_title_card_names_the_year_over_its_photo(self) -> None:
+        recap = self._recap()
+        plain = rt.year_title_card(recap, rt.POST)
+        assert ">2026<" in plain and ">Wrapped<" in plain and "<img" not in plain
+        photo = rt.year_title_card(recap, rt.POST, rt.CardPhoto(src="data:image/jpeg;base64,AA"))
+        assert photo.count("<img") == 1
+
+    @pytest.mark.parametrize("card_id", sorted(rt.PHOTO_CARDS))
+    def test_a_photo_lands_inside_its_card(self, card_id) -> None:
+        photo = rt.CardPhoto(src="data:image/jpeg;base64,AAAA", focus="70% 20%", credit="Studio")
+        card = rt.year_card(self._recap(), card_id, rt.POST, photo)
+        assert card.count("<img") == 1
+        assert "src='data:image/jpeg;base64,AAAA'" in card
+        assert "object-position:70% 20%" in card
+        assert "Photo: Studio" in card
+        assert "<img" not in rt.year_card(self._recap(), card_id, rt.POST)
+
+    def test_the_days_card_refuses_a_photo(self) -> None:
+        with pytest.raises(ValueError):
+            rt.year_card(self._recap(), "days", rt.POST, rt.CardPhoto(src="x.jpg"))
+
+    def test_the_mix_lists_the_same_groups_in_both_formats(self) -> None:
+        recap = self._recap()
+        def names(card: str) -> list[str]:
+            return re.findall(r"<span>([^<]+)</span><strong>", card)
+        assert names(rt.year_card(recap, "mix")) == names(rt.year_card(recap, "mix", rt.POST))
+
     def test_every_card_is_numbered_and_namespaced_by_year(self) -> None:
         cards = rt.year_story_cards(self._recap())
         assert all("__PAGE__" not in c for c in cards)
@@ -239,11 +261,6 @@ class TestCards:
     def test_svg_text_is_styled_by_attributes_for_the_export(self) -> None:
         for card in rt.year_story_cards(self._recap()):
             assert not re.search(r"<text[^>]*class=", card)
-
-    def test_an_official_result_replaces_the_watch_time(self) -> None:
-        races = next(c for c in rt.year_story_cards(self._recap()) if "data-card='races'" in c)
-        assert "1st, 1:06:53" in races
-        assert "watch" not in races
 
     def test_the_year_chip_comes_first_and_opens_when_selected(self) -> None:
         year = self._recap()
@@ -263,8 +280,3 @@ class TestCards:
         assert "2026 Wrapped · so far" in html
         assert html.count("<section class='story active'") == 1
         assert "<section class='story active' data-recap-month='2026'" in html
-
-    @pytest.mark.parametrize(("seconds", "text"), [(1155.1, "19:15"), (3990.4, "1:06:30"),
-                                                   (5490.4, "1:31:30")])
-    def test_race_clock_format(self, seconds, text) -> None:
-        assert rt._fmt_watch(seconds) == text
