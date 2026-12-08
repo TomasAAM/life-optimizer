@@ -103,7 +103,7 @@ python -m plan.garmin_sync --apply --replace
   workouts whose session is gone, are only reported until `--replace` is passed.
   Workouts without the `LOD` prefix are never touched, and past dates are refused.
 
-## Monthly recap
+## Recap: monthly stories and the yearly Wrapped
 
 The **Recap** tab shows each month as Instagram-style story cards, styled as a
 printed race poster (paper, black ink, one orange). They're built from the same
@@ -129,6 +129,37 @@ made"), not printed on the images.
 Cards with no data for a month are skipped. The tab opens on the last finished
 month, and the month in progress appears as "so far". It is compared with the
 same number of days of the month before, not the whole month.
+
+### Year in review ("Wrapped")
+
+Each calendar year also gets a **Wrapped** story, listed first in the picker
+(`build_year_recap` in `recap_metrics.py`, `year_story_cards` in
+`recap_tab.py`). It uses the same frame, palette, viewer and export as the
+months. Its eight cards:
+
+1. **Cover:** run km, hours, sessions, active days, and run km per month.
+2. **Every day:** active days, the longest streak with its end date, and a grid
+   of every day (one row per month), coloured by its main session.
+3. **Running:** runs, outdoor vs treadmill km, cumulative km, the biggest month
+   and Monday-to-Sunday week, and the longest run.
+4. **Top hour:** sessions by local starting hour, the share before 8 a.m., the
+   earliest start, and the busiest and quietest weekday.
+5. **Top five:** session types ranked by hours. An indoor-cardio class and a
+   multisport simulation both count as "Hyrox and classes".
+6. **Races:** every race in `DEFAULT_CONFIG.races` up to today. Each shows its
+   official `Race.result` where one is recorded, or else the watch time and
+   distance of that day's race effort.
+7. **Strength:** reps, working sets and tonnes, plus the lift whose settled top
+   set climbed most from its first month (at least three months logged).
+8. **In short:** fixed-rule lines and the countdown to the next race.
+
+A year in progress is counted up to the build date and marked "so far". In
+December and January the tab opens on the Wrapped (the current year in
+December, the year just finished in January).
+
+`Race` has two display-only fields that the plan generator never reads:
+`event` (the event's own name) and `result` (the official result). Past races
+are kept in the calendar as B races, so they change no block.
 
 Tap the right side of a card for the next one, tap the left side to go back, and
 hold to pause. Cards auto-advance every 6 seconds, except when the browser asks

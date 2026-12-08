@@ -22,6 +22,7 @@ client-side, the same way the plan tab's week strip works.
 
 from __future__ import annotations
 
+from datetime import date, timedelta
 from html import escape
 
 from dashboard import recap_metrics as rm
@@ -446,9 +447,385 @@ def story_cards(recap: rm.MonthRecap) -> list[str]:
     return [c.replace("__PAGE__", f"{i:02d}/{total:02d}", 1) for i, c in enumerate(cards, 1)]
 
 
-def _story_html(recap: rm.MonthRecap, active: bool) -> str:
-    """One month's story: progress segments, the scaled stage and tap zones."""
-    cards = story_cards(recap)
+# --------------------------------------------------------------------------
+# Year in review ("Wrapped"): same frame, same palette, same export
+# --------------------------------------------------------------------------
+
+_MONTH_LETTERS = "JFMAMJJASOND"
+
+
+def _fmt_watch(seconds: float) -> str:
+    """Race clock time: ``m:ss`` under an hour, ``h:mm:ss`` from an hour.
+
+    Examples
+    --------
+    >>> _fmt_watch(1155.1)
+    '19:15'
+    >>> _fmt_watch(5490.4)
+    '1:31:30'
+    """
+    total = int(round(seconds))
+    if total >= 3600:
+        return f"{total // 3600}:{total % 3600 // 60:02d}:{total % 60:02d}"
+    return f"{total // 60}:{total % 60:02d}"
+
+
+def _day_label(day) -> str:
+    """``5 Sep`` without a leading zero."""
+    return f"{day.day} {day:%b}"
+
+
+def _year_card(recap: rm.YearRecap, card_id: str, title: str, body: str) -> str:
+    """Wrap a year card body in the shared poster frame (see :func:`_card`)."""
+    when = f"{recap.year}" + (" · so far" if recap.in_progress else "")
+    return (
+        f"<article class='story-card' data-card='{card_id}' "
+        f"data-file='wrapped-{recap.key}-{card_id}.png' aria-label='{escape(title)}'>"
+        f"<div class='p-grain'></div>"
+        f"<div class='p-top'><span>Training log</span><span>{when}</span>"
+        f"<span>__PAGE__</span></div>"
+        f"<h1 class='p-title'{_title_fit(title)}>{escape(title)}</h1>"
+        f"<div class='p-body'>{body}</div></article>"
+    )
+
+
+def _month_bars_svg(month_km: tuple[float, ...], through_month: int) -> str:
+    """Run km per month as ink bars, the biggest month in orange."""
+    width, height, bottom = 320, 170, 16
+    peak = max(month_km + (1.0,))
+    busiest = max(range(12), key=lambda i: (month_km[i], -i))
+    slot = width / 12
+    parts = [f"<svg class='bars' viewBox='0 0 {width} {height}' role='img' "
+             f"aria-label='Run km per month'>"]
+    for i, km in enumerate(month_km):
+        x = slot * i + 3
+        h = (height - bottom - 16) * km / peak
+        if i + 1 > through_month:
+            parts.append(f"<rect x='{x:.1f}' y='{height - bottom - 2:.1f}' width='{slot - 6:.1f}' "
+                         f"height='2' fill='{INK}' opacity='.3'/>")
+        else:
+            fill = SIGNAL if i == busiest else INK
+            parts.append(f"<rect x='{x:.1f}' y='{height - bottom - h:.1f}' width='{slot - 6:.1f}' "
+                         f"height='{h:.1f}' fill='{fill}'/>")
+        if i == busiest:
+            parts.append(f"<text x='{x + (slot - 6) / 2:.1f}' y='{height - bottom - h - 4:.1f}' "
+                         f"{_SVG_FONT} font-size='12' font-weight='800' fill='{INK}'>{km:.0f}</text>")
+        parts.append(f"<text x='{x + (slot - 6) / 2:.1f}' y='{height - 3}' {_SVG_FONT} "
+                     f"font-size='10' font-weight='700' fill='{INK}'>{_MONTH_LETTERS[i]}</text>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _day_class(mark: rm.DayMark) -> str:
+    """One kind per day for the year grid: a run first, then Hyrox, then gym."""
+    for kind in (rm.KIND_RUN, rm.KIND_HYROX, rm.KIND_GYM, rm.KIND_OTHER):
+        if kind in mark.kinds:
+            return kind
+    return "rest"
+
+
+def _year_grid_svg(recap: rm.YearRecap) -> tuple[str, dict[str, int]]:
+    """Every day of the year, one row per month, and the day count per kind."""
+    cell, gap, label_w, row_h = 8.2, 1.6, 14, 17
+    counts = {k: 0 for k in (*rm.KIND_ORDER, "rest")}
+    parts = [f"<svg class='bars' viewBox='0 0 {label_w + 31 * (cell + gap):.0f} {12 * row_h}' "
+             f"role='img' aria-label='Every day of the year'>"]
+    for m in range(12):
+        parts.append(f"<text x='0' y='{m * row_h + cell:.1f}' font-family=\"Archivo, sans-serif\" "
+                     f"font-size='9' font-weight='800' fill='{INK}'>{_MONTH_LETTERS[m]}</text>")
+    for mark in recap.calendar:
+        x = label_w + (mark.day.day - 1) * (cell + gap)
+        y = (mark.day.month - 1) * row_h
+        if mark.day > recap.through:
+            parts.append(f"<rect x='{x + 2.6:.1f}' y='{y + 2.6:.1f}' width='3' height='3' "
+                         f"fill='{INK}' opacity='.2'/>")
+            continue
+        kind = _day_class(mark)
+        counts[kind] += 1
+        if kind == rm.KIND_RUN:
+            shape = f"fill='{INK}'"
+        elif kind == rm.KIND_HYROX:
+            shape = f"fill='{SIGNAL}'"
+        elif kind in (rm.KIND_GYM, rm.KIND_OTHER):
+            shape = f"fill='none' stroke='{INK}' stroke-width='1.4'"
+        else:
+            parts.append(f"<rect x='{x + 2.6:.1f}' y='{y + 2.6:.1f}' width='3' height='3' "
+                         f"fill='{INK}' opacity='.45'/>")
+            continue
+        inset = 0.7 if kind in (rm.KIND_GYM, rm.KIND_OTHER) else 0
+        parts.append(f"<rect x='{x + inset:.1f}' y='{y + inset:.1f}' width='{cell - 2 * inset:.1f}' "
+                     f"height='{cell - 2 * inset:.1f}' {shape}/>")
+    parts.append("</svg>")
+    return "".join(parts), counts
+
+
+def _climb_svg(month_km: tuple[float, ...], through_month: int) -> str:
+    """Cumulative run km as a solid stepped mass, the total at its summit."""
+    width, height, bottom = 320, 190, 16
+    total = sum(month_km) or 1.0
+    slot = width / 12
+    points = [f"0,{height - bottom}"]
+    running = 0.0
+    for i in range(through_month):
+        running += month_km[i]
+        y = height - bottom - (height - bottom - 20) * running / total
+        points += [f"{slot * i:.1f},{y:.1f}", f"{slot * (i + 1):.1f},{y:.1f}"]
+    points.append(f"{slot * through_month:.1f},{height - bottom}")
+    labels = "".join(
+        f"<text x='{slot * i + 4:.1f}' y='{height - 3}' font-family=\"Archivo, sans-serif\" "
+        f"font-size='10' font-weight='700' fill='{INK}'>{_MONTH_LETTERS[i]}</text>"
+        for i in range(0, 12, 3)
+    )
+    return (
+        f"<svg class='bars' viewBox='0 0 {width} {height}' role='img' "
+        f"aria-label='Run km added up through the year'>"
+        f"<polygon points='{' '.join(points)}' fill='{INK}'/>"
+        f"<text x='{min(slot * through_month, width) - 2:.1f}' y='12' font-family=\"Archivo, sans-serif\" "
+        f"text-anchor='end' font-size='14' font-weight='900' fill='{SIGNAL}'>{sum(month_km):,.0f} km</text>"
+        f"{labels}</svg>"
+    )
+
+
+def _hours_svg(start_hours: tuple[int, ...]) -> str:
+    """Sessions by starting hour, 05:00 to 21:00, the top hour in orange."""
+    first_hour, last_hour = 5, 21
+    counts = start_hours[first_hour:last_hour + 1]
+    width, height, bottom = 320, 190, 16
+    peak = max(counts + (1,))
+    top = counts.index(max(counts))
+    slot = width / len(counts)
+    parts = [f"<svg class='bars' viewBox='0 0 {width} {height}' role='img' "
+             f"aria-label='Sessions by starting hour'>"]
+    for i, n in enumerate(counts):
+        h = (height - bottom - 18) * n / peak
+        fill = SIGNAL if i == top else INK
+        parts.append(f"<rect x='{slot * i + 2:.1f}' y='{height - bottom - h:.1f}' "
+                     f"width='{slot - 4:.1f}' height='{max(h, 1):.1f}' fill='{fill}'/>")
+        if i == top:
+            parts.append(f"<text x='{slot * (i + .5):.1f}' y='{height - bottom - h - 4:.1f}' "
+                         f"{_SVG_FONT} font-size='12' font-weight='800' fill='{INK}'>{n}</text>")
+    for hour, text in ((5, "5am"), (8, "8am"), (12, "noon"), (17, "5pm"), (20, "8pm")):
+        i = hour - first_hour
+        parts.append(f"<text x='{slot * (i + .5):.1f}' y='{height - 3}' {_SVG_FONT} "
+                     f"font-size='10' font-weight='700' fill='{INK}'>{text}</text>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _gain_svg(gain: rm.LiftGain) -> str:
+    """Monthly settled top set of the year's biggest climber."""
+    width, height, bottom = 320, 170, 16
+    low = min(kg for _, kg in gain.monthly) * 0.8
+    peak = gain.best_kg
+    slot = width / len(gain.monthly)
+    parts = [f"<svg class='bars' viewBox='0 0 {width} {height}' role='img' "
+             f"aria-label='{escape(gain.label)} top set by month'>"]
+    for i, (month, kg) in enumerate(gain.monthly):
+        h = (height - bottom - 18) * (kg - low) / (peak - low) if peak > low else 10
+        fill = SIGNAL if kg == peak else INK
+        cx = slot * (i + .5)
+        parts.append(f"<rect x='{cx - slot * .3:.1f}' y='{height - bottom - h:.1f}' "
+                     f"width='{slot * .6:.1f}' height='{h:.1f}' fill='{fill}'/>")
+        parts.append(f"<text x='{cx:.1f}' y='{height - bottom - h - 4:.1f}' {_SVG_FONT} "
+                     f"font-size='11' font-weight='800' fill='{INK}'>{kg:g}</text>")
+        parts.append(f"<text x='{cx:.1f}' y='{height - 3}' {_SVG_FONT} font-size='10' "
+                     f"font-weight='700' fill='{INK}'>{month:%b}</text>")
+    parts.append("</svg>")
+    return "".join(parts)
+
+
+def _year_cover(recap: rm.YearRecap) -> str:
+    """Card 1: the year's volume, and its run km month by month."""
+    through = f"1 Jan to {_day_label(recap.through)}"
+    body = (
+        f"<div class='big'><strong>{recap.run_km:,.0f}</strong><span>km<br>run</span></div>"
+        f"<p class='sub after-big'>Wrapped · {through}</p>"
+        + _row([(f"{recap.hours:.0f}h", "trained"),
+                (f"{recap.sessions}", "sessions"),
+                (f"{recap.active_days}", f"of {recap.days_elapsed} days")])
+        + "<h3>Run km by month <em>— biggest in orange</em></h3>"
+        + _month_bars_svg(recap.month_km, recap.through.month)
+    )
+    return _year_card(recap, "cover", f"{recap.year}", body)
+
+
+def _year_days(recap: rm.YearRecap) -> str:
+    """Card 2: every day of the year, and the longest streak."""
+    grid, counts = _year_grid_svg(recap)
+    legend = (
+        f"<span><i class='sw sw-run'></i>{counts[rm.KIND_RUN]} run days</span>"
+        f"<span><i class='sw sw-hyrox'></i>{counts[rm.KIND_HYROX]} Hyrox</span>"
+        f"<span><i class='sw sw-other'></i>{counts[rm.KIND_GYM] + counts[rm.KIND_OTHER]} gym or other</span>"
+        f"<span><i class='sw sw-dot'></i>{counts['rest']} rest</span>"
+    )
+    streak = (f"{recap.longest_streak}", f"days in a row, to {_day_label(recap.streak_end)}") \
+        if recap.streak_end else ("0", "days in a row")
+    body = (
+        f"<div class='big'><strong>{recap.active_days}</strong>"
+        f"<span>of {recap.days_elapsed}<br>days trained</span></div>"
+        + _row([streak, (f"{recap.days_elapsed - recap.active_days}", "rest days")])
+        + f"<div class='yr-grid'>{grid}</div><div class='legend'>{legend}</div>"
+    )
+    return _year_card(recap, "days", "Every day", body)
+
+
+def _year_running(recap: rm.YearRecap) -> str:
+    """Card 3: the km climb, the biggest month and week, the longest run."""
+    busiest = max(range(12), key=lambda i: (recap.month_km[i], -i))
+    lines = _line("Biggest month",
+                  f"{recap.month_km[busiest]:.0f} km · {date(recap.year, busiest + 1, 1):%B}")
+    if recap.best_week_start is not None:
+        end = recap.best_week_start + timedelta(days=6)
+        lines += _line("Biggest week", f"{recap.best_week_km:.1f} km · "
+                       f"{recap.best_week_start.day}–{_day_label(end)}")
+    if recap.longest_run_day is not None:
+        lines += _line("Longest run", f"{recap.longest_run_km:.1f} km · "
+                       f"{_day_label(recap.longest_run_day)}")
+    surface = f"{recap.treadmill_km:,.0f} km on the treadmill"
+    body = (
+        f"<div class='big'><strong>{recap.runs}</strong><span>runs</span></div>"
+        f"<p class='sub'>{recap.outdoor_km:,.0f} km outdoors · {surface}</p>"
+        f"<h3>Kilometres, added up</h3>{_climb_svg(recap.month_km, recap.through.month)}"
+        f"<div class='p-lines'>{lines}</div>"
+    )
+    return _year_card(recap, "running", "Running", body)
+
+
+def _hour_label(hour: int) -> str:
+    """``6 a.m.``, ``noon``, ``5 p.m.``."""
+    if hour == 12:
+        return "noon"
+    return f"{hour % 12 or 12} {'a.m.' if hour < 12 else 'p.m.'}"
+
+
+def _year_hours(recap: rm.YearRecap) -> str:
+    """Card 4: when the sessions happened."""
+    top = max(range(24), key=lambda h: (recap.start_hours[h], -h))
+    names = ("Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday")
+    busiest = max(range(7), key=lambda d: (recap.weekday_counts[d], -d))
+    quietest = min(range(7), key=lambda d: (recap.weekday_counts[d], d))
+    lines = ""
+    if recap.earliest_start is not None:
+        lines += _line("Earliest start", f"{recap.earliest_start:%H:%M} · "
+                       f"{_day_label(recap.earliest_start.date())}")
+    lines += _line("Busiest day", f"{names[busiest]} · {recap.weekday_counts[busiest]}")
+    lines += _line("Quietest day", f"{names[quietest]} · {recap.weekday_counts[quietest]}")
+    body = (
+        f"<div class='big'><strong>{top % 12 or 12}</strong>"
+        f"<span>{'a.m.' if top < 12 else 'p.m.'} was<br>your hour</span></div>"
+        f"<p class='sub'>{recap.start_hours[top]} sessions started in the {_hour_label(top)} hour · "
+        f"{100 * recap.early_share:.0f}% before {_hour_label(rm.EARLY_HOUR)}</p>"
+        f"<h3>Sessions by starting hour</h3>{_hours_svg(recap.start_hours)}"
+        f"<div class='p-lines'>{lines}</div>"
+    )
+    return _year_card(recap, "hours", "Top hour", body)
+
+
+def _year_top(recap: rm.YearRecap) -> str:
+    """Card 5: the five activities that took the most hours."""
+    ranked = recap.group_hours[:rm.YEAR_TOP_GROUPS]
+    if not ranked:
+        return ""
+    lead = ranked[0][1]
+    rows = "".join(
+        f"<li><span class='rk'>{i}</span><div><span class='lift'>{escape(name)}</span>"
+        f"<span class='meter'><i style='width:{100 * hours / lead:.0f}%'></i></span></div>"
+        f"<strong>{hours:.0f}<span>h</span></strong></li>"
+        for i, (name, hours) in enumerate(ranked, start=1)
+    )
+    rest = sum(h for _, h in recap.group_hours[rm.YEAR_TOP_GROUPS:])
+    tail = f"<p class='sub'>Everything else: {rest:.0f} h</p>" if rest >= 1 else ""
+    body = f"<p class='sub'>By hours spent</p><ol class='rank'>{rows}</ol>{tail}"
+    return _year_card(recap, "top", "Top five", body)
+
+
+def _year_races(recap: rm.YearRecap) -> str:
+    """Card 6: every race of the year with its result or watch time."""
+    if not recap.races:
+        return ""
+    rows = []
+    for day in recap.races:
+        if day.race.result:
+            result = f"<i class='pr'>{escape(day.race.result)}</i>"
+        elif day.seconds is not None:
+            km = f" · {day.km:.2f} km" if day.km else ""
+            result = f"{_fmt_watch(day.seconds)} watch{km}"
+        else:
+            result = "no activity recorded"
+        rows.append(
+            f"<li><span class='rd'>{_day_label(day.race.date)}</span>"
+            f"<div><span class='lift'>{escape(day.label)}</span><small>{result}</small></div></li>"
+        )
+    body = (f"<div class='big'><strong>{len(recap.races)}</strong><span>race<br>days</span></div>"
+            f"<ol class='rank races'>{''.join(rows)}</ol>")
+    return _year_card(recap, "races", "Races", body)
+
+
+def _year_strength(recap: rm.YearRecap) -> str:
+    """Card 7: the year's work under the bar and its biggest climb."""
+    if not recap.working_sets:
+        return ""
+    gain = ""
+    if recap.gain is not None:
+        g = recap.gain
+        gain = (f"<h3>Biggest climb <em>— {escape(g.label)}, top set by month</em></h3>"
+                f"<p class='sub'>{g.start_kg:g} → {g.best_kg:g} kg</p>{_gain_svg(g)}")
+    body = (
+        f"<div class='big'><strong>{recap.tonnage_kg / 1000:.0f}</strong>"
+        f"<span>tonnes<br>moved</span></div>"
+        + _row([(f"{recap.reps:,}", "reps"), (f"{recap.working_sets:,}", "working sets")])
+        + gain
+    )
+    return _year_card(recap, "strength", "Strength", body)
+
+
+def _year_closing(recap: rm.YearRecap) -> str:
+    """Card 8: the year in a few lines, and the countdown to the next race."""
+    lines = "".join(
+        f"<li><span class='n'>{i}</span><span>{escape(t)}</span></li>"
+        for i, t in enumerate(recap.takeaways, start=1)
+    ) or "<li><span class='n'>–</span><span>A quiet year.</span></li>"
+    countdown = ""
+    if recap.next_race is not None:
+        name = recap.next_race.event or recap.next_race.name.title()
+        countdown = (
+            f"<div class='count'><strong>{recap.days_to_next}</strong>"
+            f"<span>days to {escape(name)}<br>{_day_label(recap.next_race.date)} "
+            f"{recap.next_race.date:%B %Y}</span></div>"
+        )
+    return _year_card(recap, "closing", "In short", f"<ol class='notes'>{lines}</ol>{countdown}")
+
+
+def year_story_cards(recap: rm.YearRecap) -> list[str]:
+    """Render the year's Wrapped cards, skipping those with nothing to show.
+
+    Parameters
+    ----------
+    recap : YearRecap
+        Output of :func:`dashboard.recap_metrics.build_year_recap`.
+
+    Returns
+    -------
+    list of str
+        One ``<article>`` per card, cover first and the closing card last,
+        each numbered ``n/total``.
+    """
+    cards = [_year_cover(recap), _year_days(recap)]
+    if recap.runs:
+        cards += [_year_running(recap)]
+    cards += [_year_hours(recap), _year_top(recap), _year_races(recap),
+              _year_strength(recap), _year_closing(recap)]
+    cards = [c for c in cards if c]
+    total = len(cards)
+    return [c.replace("__PAGE__", f"{i:02d}/{total:02d}", 1) for i, c in enumerate(cards, 1)]
+
+
+def _story_html(recap: rm.MonthRecap | rm.YearRecap, active: bool) -> str:
+    """One story: progress segments, the scaled stage and tap zones."""
+    if isinstance(recap, rm.YearRecap):
+        cards = year_story_cards(recap)
+    else:
+        cards = story_cards(recap)
     segments = "".join("<span class='seg'><i></i></span>" for _ in cards)
     return (
         f"<section class='story{' active' if active else ''}' data-recap-month='{recap.key}' "
@@ -478,10 +855,29 @@ _NOTES = (
     "Weight is a 7-day trailing mean entering and leaving the month, because "
     "daily readings swing with water.",
     "The closing lines come from fixed rules over the other cards.",
+    "The year's Wrapped counts 1 January to the build date. Its calendar colours "
+    "each day by one session: a run first, then Hyrox, then gym or other.",
+    "A race's time is the official result where one is recorded, otherwise the "
+    "watch time of that day's race effort (the hardest run, or the longest "
+    "session for a HYROX-format race), so a GPS-short course shows its real "
+    "distance.",
+    "The year's biggest climb is the lift whose heaviest monthly top set rose "
+    "most over its first month with data, settled sets only, with at least three "
+    "months logged. Reps and tonnes count every working set.",
 )
 
 
-def recap_section_html(recaps: list[rm.MonthRecap], selected_key: str) -> str:
+def _chip_label(recap: rm.MonthRecap | rm.YearRecap) -> str:
+    """Picker text: ``Nov 2026`` for a month, ``2026 Wrapped`` for a year."""
+    label = recap.title if isinstance(recap, rm.YearRecap) else f"{recap.month:%b %Y}"
+    return label + (" · so far" if recap.in_progress else "")
+
+
+def recap_section_html(
+    recaps: list[rm.MonthRecap],
+    selected_key: str,
+    years: list[rm.YearRecap] | None = None,
+) -> str:
     """Render the Recap tab.
 
     Parameters
@@ -489,7 +885,10 @@ def recap_section_html(recaps: list[rm.MonthRecap], selected_key: str) -> str:
     recaps : list of MonthRecap
         Every month to offer, newest first.
     selected_key : str
-        ``YYYY-MM`` of the month shown on load.
+        ``YYYY-MM`` of the month, or ``YYYY`` of the year, shown on load.
+    years : list of YearRecap, optional
+        Years to offer as Wrapped stories, newest first. Their chips come
+        before the months'.
 
     Returns
     -------
@@ -498,16 +897,18 @@ def recap_section_html(recaps: list[rm.MonthRecap], selected_key: str) -> str:
     """
     if not recaps:
         return ""
+    entries: list[rm.MonthRecap | rm.YearRecap] = [*(years or []), *recaps]
     chips = "".join(
-        f"<button class='recap-chip{' active' if r.key == selected_key else ''}' "
+        f"<button class='recap-chip{' active' if r.key == selected_key else ''}"
+        f"{' year' if isinstance(r, rm.YearRecap) else ''}' "
         f"data-recap='{r.key}' aria-pressed='{'true' if r.key == selected_key else 'false'}'>"
-        f"{r.month:%b %Y}{' · so far' if r.in_progress else ''}</button>"
-        for r in recaps
+        f"{_chip_label(r)}</button>"
+        for r in entries
     )
-    stories = "".join(_story_html(r, r.key == selected_key) for r in recaps)
+    stories = "".join(_story_html(r, r.key == selected_key) for r in entries)
     notes = "".join(f"<li>{escape(n)}</li>" for n in _NOTES)
     return (
-        "<h2>Monthly recap</h2>"
+        "<h2>Recap</h2>"
         "<p class='note recap-intro'>Tap the right side for the next card and the left for "
         "the previous one; hold to pause. <strong>Share</strong> sends the card on screen "
         "as a 1080 × 1920 image, or downloads it where your browser cannot share.</p>"
@@ -705,6 +1106,24 @@ body.recap-locked { overflow: hidden; }
 .count strong { font-stretch: 62%; font-weight: 900; font-size: 120px; line-height: .8;
   color: __SIGNAL__; letter-spacing: -.03em; }
 .count span { font-size: 17px; font-weight: 800; line-height: 1.1; padding-bottom: 4px; }
+.p-row.cols-2 { grid-template-columns: repeat(2, 1fr); }
+.yr-grid { margin-top: 16px; }
+.sub.after-big { margin-top: 16px; }
+.sw-dot { width: 4px; height: 4px; background: __INK__; opacity: .45; margin: 0 3px; }
+.rank { list-style: none; margin: 6px 0 0; padding: 0; }
+.rank li { display: flex; align-items: center; gap: 10px; border-top: 1px solid __INK__;
+  padding: 12px 0; }
+.rank li:last-child { border-bottom: 1px solid __INK__; }
+.rank li > div { flex: 1; min-width: 0; }
+.rank .rk { font-stretch: 62%; font-weight: 900; font-size: 34px; line-height: .9;
+  color: __SIGNAL__; width: 18px; }
+.rank strong { font-stretch: 70%; font-weight: 900; font-size: 30px; line-height: 1; }
+.rank strong span { font-size: 13px; font-stretch: 100%; font-weight: 700; margin-left: 2px; }
+.rank small { display: block; font-size: 11.5px; font-weight: 500; margin-top: 2px; }
+.meter { display: block; height: 6px; margin-top: 5px; }
+.meter i { display: block; height: 100%; background: __INK__; }
+.races li { padding: 7px 0; }
+.rd { font-stretch: 75%; font-weight: 800; font-size: 15px; width: 52px; flex: none; }
 """.replace("__PAPER__", PAPER).replace("__INK__", INK).replace(
     "__SIGNAL__", SIGNAL).replace("__GRAIN__", _GRAIN)
 

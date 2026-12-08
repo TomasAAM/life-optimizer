@@ -839,3 +839,532 @@ def build_month_recap(
         races=_races(races, first, through),
     )
     return replace(recap, takeaways=takeaways(recap))
+
+
+# --------------------------------------------------------------------------
+# Year in review ("Wrapped")
+# --------------------------------------------------------------------------
+
+# Hours are ranked per display group, not per Garmin type: an indoor-cardio
+# class and a multisport simulation are both Hyrox work to the reader.
+_YEAR_GROUP = {
+    "running": "Outdoor runs",
+    "treadmill_running": "Treadmill",
+    "strength_training": "Strength",
+    "indoor_cardio": "Hyrox and classes",
+    "multi_sport": "Hyrox and classes",
+    "hiit": "HIIT",
+    "hiking": "Hikes",
+    "cycling": "Rides",
+    "indoor_cycling": "Rides",
+}
+
+# The ranked list on the top-five card.
+YEAR_TOP_GROUPS = 5
+
+# A lift needs settled top sets in at least this many months before its
+# first-to-best change is reported: one month is a single session, not a climb.
+MIN_GAIN_MONTHS = 3
+
+# Sessions starting before this hour count as early.
+EARLY_HOUR = 8
+
+
+@dataclass(frozen=True)
+class RaceDay:
+    """One race of the year with what the watch recorded that day.
+
+    Parameters
+    ----------
+    race : Race
+        The calendar entry, including the official result when recorded.
+    seconds : float or None
+        Elapsed time of the race-day activity, ``None`` when none was found.
+    km : float or None
+        Its distance in km, ``None`` for a station race or no activity.
+    """
+
+    race: Race
+    seconds: float | None
+    km: float | None
+
+    @property
+    def label(self) -> str:
+        """Display name: the event's own name, else the race label."""
+        return self.race.event or self.race.name
+
+
+@dataclass(frozen=True)
+class LiftGain:
+    """The year's largest settled top-set climb on one lift.
+
+    Parameters
+    ----------
+    label : str
+        Lift name, as on the strength tab.
+    monthly : tuple of (datetime.date, float)
+        First day of each month with a settled top set, and that month's
+        heaviest top set in kg.
+    """
+
+    label: str
+    monthly: tuple[tuple[date, float], ...]
+
+    @property
+    def start_kg(self) -> float:
+        """Top set of the first month with data."""
+        return self.monthly[0][1]
+
+    @property
+    def best_kg(self) -> float:
+        """Heaviest monthly top set of the year."""
+        return max(kg for _, kg in self.monthly)
+
+
+@dataclass(frozen=True)
+class YearRecap:
+    """One calendar year, reduced to what the Wrapped cards show.
+
+    Parameters
+    ----------
+    year : int
+        The calendar year.
+    through : datetime.date
+        Last counted day: 31 December, or the build date for the current year.
+    days_elapsed : int
+        Days from 1 January to ``through``, inclusive.
+    active_days : int
+        Days with at least one recorded activity.
+    sessions : int
+        Activities recorded.
+    hours : float
+        Elapsed hours across them.
+    longest_streak : int
+        Longest run of consecutive active days.
+    streak_end : datetime.date or None
+        Last day of that streak (the earliest, on a tie).
+    group_hours : tuple of (str, float)
+        Hours per display group, most first.
+    calendar : tuple of DayMark
+        One mark per day from 1 January to 31 December.
+    month_km : tuple of float
+        Valid run km per month, January first; months after ``through`` are 0.
+    run_km : float
+        Valid run km for the year.
+    runs : int
+        Valid runs.
+    outdoor_km, treadmill_km : float
+        The run km split by surface.
+    excluded_runs : int
+        Runs dropped for an implausible pace.
+    longest_run_km : float
+        Longest valid run.
+    longest_run_day : datetime.date or None
+        Its date.
+    best_week_start : datetime.date or None
+        Monday of the week with the most run km.
+    best_week_km : float
+        That week's run km.
+    start_hours : tuple of int
+        Sessions by local starting hour, index 0 being 00:00-00:59.
+    weekday_counts : tuple of int
+        Sessions by weekday, Monday first.
+    earliest_start : pandas.Timestamp or None
+        The session that started earliest in the day.
+    reps : int
+        Reps across every working set, guessed movements included.
+    working_sets : int
+        Working sets recorded.
+    tonnage_kg : float
+        Load times reps across those sets.
+    gain : LiftGain or None
+        The lift with the largest first-month-to-best climb, settled sets only.
+    races : tuple of RaceDay
+        Races raced by ``through``, in date order.
+    next_race : Race or None
+        The first race after ``through``.
+    days_to_next : int or None
+        Days from ``through`` to it.
+    takeaways : tuple of str
+        Closing lines from fixed rules.
+    """
+
+    year: int
+    through: date
+    days_elapsed: int
+    active_days: int
+    sessions: int
+    hours: float
+    longest_streak: int
+    streak_end: date | None
+    group_hours: tuple[tuple[str, float], ...]
+    calendar: tuple[DayMark, ...]
+    month_km: tuple[float, ...]
+    run_km: float
+    runs: int
+    outdoor_km: float
+    treadmill_km: float
+    excluded_runs: int
+    longest_run_km: float
+    longest_run_day: date | None
+    best_week_start: date | None
+    best_week_km: float
+    start_hours: tuple[int, ...]
+    weekday_counts: tuple[int, ...]
+    earliest_start: pd.Timestamp | None
+    reps: int
+    working_sets: int
+    tonnage_kg: float
+    gain: LiftGain | None
+    races: tuple[RaceDay, ...]
+    next_race: Race | None
+    days_to_next: int | None
+    takeaways: tuple[str, ...] = field(default_factory=tuple)
+
+    @property
+    def key(self) -> str:
+        """``YYYY`` identifier, used to namespace the year's elements."""
+        return str(self.year)
+
+    @property
+    def title(self) -> str:
+        """Display name, e.g. ``"2026 Wrapped"``."""
+        return f"{self.year} Wrapped"
+
+    @property
+    def in_progress(self) -> bool:
+        """Whether the year is still being counted."""
+        return self.through < date(self.year, 12, 31)
+
+    @property
+    def early_share(self) -> float:
+        """Share of sessions starting before :data:`EARLY_HOUR`."""
+        total = sum(self.start_hours)
+        return sum(self.start_hours[:EARLY_HOUR]) / total if total else 0.0
+
+
+def available_years(activities: pd.DataFrame, today: date) -> list[int]:
+    """Every calendar year with a recorded activity, newest first.
+
+    Parameters
+    ----------
+    activities : pandas.DataFrame
+        Output of :func:`dashboard.query.fetch_activities`.
+    today : datetime.date
+        The build date; later activities are ignored.
+
+    Returns
+    -------
+    list of int
+        Years, newest first. Empty with no activities.
+
+    Examples
+    --------
+    >>> frame = pd.DataFrame({"start_time_local": ["2025-12-31T07:00:00",
+    ...                                            "2026-01-02T07:00:00"],
+    ...                       "activity_type": ["running"] * 2,
+    ...                       "distance_m": [5000] * 2, "duration_s": [1500] * 2,
+    ...                       "training_load": [50] * 2})
+    >>> available_years(frame, date(2026, 12, 8))
+    [2026, 2025]
+    """
+    frame = _activity_frame(activities)
+    days = [d for d in frame["day"] if d <= today]
+    return sorted({d.year for d in days}, reverse=True)
+
+
+def wrapped_season_year(today: date) -> int | None:
+    """The year whose Wrapped the Recap tab opens on, if it is Wrapped season.
+
+    December opens the current year, still in progress; January opens the year
+    just finished. The rest of the year the tab opens on the last finished
+    month.
+
+    Parameters
+    ----------
+    today : datetime.date
+        The build date.
+
+    Returns
+    -------
+    int or None
+        The year to open, or ``None`` outside December and January.
+
+    Examples
+    --------
+    >>> wrapped_season_year(date(2026, 12, 8))
+    2026
+    >>> wrapped_season_year(date(2027, 1, 15))
+    2026
+    >>> wrapped_season_year(date(2027, 2, 1)) is None
+    True
+    """
+    if today.month == 12:
+        return today.year
+    if today.month == 1:
+        return today.year - 1
+    return None
+
+
+def _streak_with_end(days: set[date], start: date, end: date) -> tuple[int, date | None]:
+    """Longest consecutive-day run inside ``start..end`` and its last day."""
+    best, best_end, current = 0, None, 0
+    cursor = start
+    while cursor <= end:
+        current = current + 1 if cursor in days else 0
+        if current > best:
+            best, best_end = current, cursor
+        cursor += timedelta(days=1)
+    return best, best_end
+
+
+def _start_times(activities: pd.DataFrame, first: date, through: date) -> pd.DataFrame:
+    """Local start timestamp and name of every activity in the span.
+
+    ``start_time_local`` is the wall clock in Santiago; it is parsed as-is and
+    never converted, or a 07:12 session would read as a 10:12 one.
+    """
+    if activities.empty:
+        return pd.DataFrame(columns=["start", "activity_name"])
+    start = pd.to_datetime(activities["start_time_local"], errors="coerce")
+    out = pd.DataFrame({"start": start, "activity_name": activities["activity_name"]})
+    out = out.dropna(subset=["start"])
+    return out[_between(out["start"].dt.date, first, through)]
+
+
+def _group_hours(frame: pd.DataFrame) -> tuple[tuple[str, float], ...]:
+    """Hours per display group, most first, ties broken by name."""
+    if frame.empty:
+        return ()
+    groups = frame["type"].map(_YEAR_GROUP)
+    groups = groups.fillna(frame["type"].str.replace("_", " ").str.capitalize())
+    totals = frame.groupby(groups)["hours"].sum()
+    ranked = sorted(totals.items(), key=lambda item: (-item[1], item[0]))
+    return tuple((str(name), round(float(h), 1)) for name, h in ranked if h > 0)
+
+
+def _best_week(valid: pd.DataFrame, first: date, through: date) -> tuple[date | None, float]:
+    """Monday and km of the week with the most run km, clipped to the year."""
+    if valid.empty:
+        return None, 0.0
+    days = valid["date"].dt.date
+    mondays = days.map(lambda d: d - timedelta(days=d.weekday()))
+    totals = valid.groupby(mondays.to_numpy())["km"].sum()
+    if totals.empty:
+        return None, 0.0
+    best = max(totals.items(), key=lambda item: (item[1], -item[0].toordinal()))
+    return best[0], round(float(best[1]), 1)
+
+
+def _lift_gain(sets: pd.DataFrame, first: date, through: date) -> LiftGain | None:
+    """The settled lift whose year-best top set rose most over its first month.
+
+    Measured in kg, first month with data to the heaviest month after it. A
+    lift whose best came in its first month has no climb and is skipped.
+    """
+    tops = sm.top_sets(sets)
+    if tops.empty:
+        return None
+    tops = tops[_between(tops["day"], first, through)]
+    best: LiftGain | None = None
+    best_gain = 0.0
+    for label, rows in tops.groupby("label"):
+        monthly = (
+            rows.assign(month=rows["day"].map(month_start))
+            .groupby("month")["weight_kg"].max()
+            .sort_index()
+        )
+        if len(monthly) < MIN_GAIN_MONTHS:
+            continue
+        candidate = LiftGain(
+            label=str(label),
+            monthly=tuple((m, float(kg)) for m, kg in monthly.items()),
+        )
+        gain = candidate.best_kg - candidate.start_kg
+        if gain > best_gain:
+            best, best_gain = candidate, gain
+    return best
+
+
+def _race_day(race: Race, activities: pd.DataFrame) -> RaceDay:
+    """Find the race-day activity: the longest for a station race, else the
+    run with the highest average heart rate (warm-ups and cool-downs are
+    easier, so the effort itself is the hardest run that day)."""
+    if activities.empty:
+        return RaceDay(race=race, seconds=None, km=None)
+    days = pd.to_datetime(activities["start_time_local"], errors="coerce").dt.date
+    today_rows = activities[days == race.date]
+    if today_rows.empty:
+        return RaceDay(race=race, seconds=None, km=None)
+    runs = today_rows[today_rows["activity_type"].isin(am.RUN_TYPES)]
+    if race.name != "hyrox" and not runs.empty:
+        pick = runs.loc[pd.to_numeric(runs["avg_hr"], errors="coerce").fillna(0).idxmax()]
+        km = float(pick["distance_m"]) / 1000.0 if pd.notna(pick["distance_m"]) else None
+    else:
+        pick = today_rows.loc[pd.to_numeric(today_rows["duration_s"], errors="coerce").fillna(0).idxmax()]
+        km = None
+    seconds = pd.to_numeric(pd.Series([pick["duration_s"]]), errors="coerce").iloc[0]
+    return RaceDay(
+        race=race,
+        seconds=None if pd.isna(seconds) else float(seconds),
+        km=None if km is None else round(km, 2),
+    )
+
+
+def year_takeaways(recap: YearRecap) -> tuple[str, ...]:
+    """Derive the closing card's lines from fixed rules.
+
+    Parameters
+    ----------
+    recap : YearRecap
+        The year, with every figure already built.
+
+    Returns
+    -------
+    tuple of str
+        Up to four lines, each checkable against another card.
+    """
+    lines: list[str] = []
+    if recap.run_km > 0:
+        busiest = max(range(12), key=lambda i: (recap.month_km[i], -i))
+        month_name = date(recap.year, busiest + 1, 1).strftime("%B")
+        lines.append(f"Busiest month: {month_name}, {recap.month_km[busiest]:.0f} km run.")
+    if recap.best_week_start is not None:
+        end = recap.best_week_start + timedelta(days=6)
+        lines.append(
+            f"Biggest week: {recap.best_week_km:.1f} km, "
+            f"{recap.best_week_start.day} {recap.best_week_start:%b} to {end.day} {end:%b}."
+        )
+    if recap.longest_run_day is not None:
+        lines.append(
+            f"Longest run: {recap.longest_run_km:.1f} km on "
+            f"{recap.longest_run_day.day} {recap.longest_run_day:%B}."
+        )
+    if recap.sessions:
+        lines.append(f"{100 * recap.early_share:.0f}% of sessions started before {EARLY_HOUR} a.m.")
+    return tuple(lines[:4])
+
+
+def build_year_recap(
+    year: int,
+    today: date,
+    activities: pd.DataFrame,
+    runs: pd.DataFrame,
+    strength_sets: pd.DataFrame,
+    races: tuple[Race, ...],
+) -> YearRecap:
+    """Reduce one calendar year of training to a :class:`YearRecap`.
+
+    Parameters
+    ----------
+    year : int
+        The calendar year to recap.
+    today : datetime.date
+        The build date; the current year is counted up to it.
+    activities : pandas.DataFrame
+        Output of :func:`dashboard.query.fetch_activities`.
+    runs : pandas.DataFrame
+        Output of :func:`dashboard.activity_metrics.prepare_runs`.
+    strength_sets : pandas.DataFrame
+        Output of :func:`dashboard.strength_metrics.prepare_sets`.
+    races : tuple of Race
+        The race calendar.
+
+    Returns
+    -------
+    YearRecap
+        The year's figures, ready to render.
+
+    Examples
+    --------
+    >>> recap = build_year_recap(2026, date(2026, 12, 8), activities, runs,
+    ...                          sets, DEFAULT_CONFIG.races)  # doctest: +SKIP
+    >>> recap.title  # doctest: +SKIP
+    '2026 Wrapped'
+    """
+    first = date(year, 1, 1)
+    last = date(year, 12, 31)
+    through = min(last, today)
+
+    frame = _activity_frame(activities)
+    rows = frame[_between(frame["day"], first, through)]
+    active = set(rows["day"])
+    streak, streak_end = _streak_with_end(active, first, through)
+
+    run_days = runs["date"].dt.date if not runs.empty else pd.Series(dtype=object)
+    in_year = runs[_between(run_days, first, through)] if not runs.empty else runs
+    valid = am.valid_runs(in_year)
+    excluded = int(in_year["implausible"].sum()) if not in_year.empty else 0
+    if valid.empty:
+        month_km = (0.0,) * 12
+        longest_km, longest_day = 0.0, None
+    else:
+        by_month = valid.groupby(valid["date"].dt.month)["km"].sum()
+        month_km = tuple(round(float(by_month.get(m, 0.0)), 1) for m in range(1, 13))
+        top = valid.loc[valid["km"].idxmax()]
+        longest_km, longest_day = round(float(top["km"]), 1), top["date"].date()
+    best_week_start, best_week_km = _best_week(valid, first, through)
+
+    starts = _start_times(activities, first, through)
+    hours = starts["start"].dt.hour.value_counts()
+    start_hours = tuple(int(hours.get(h, 0)) for h in range(24))
+    weekdays = starts["start"].dt.dayofweek.value_counts()
+    weekday_counts = tuple(int(weekdays.get(d, 0)) for d in range(7))
+    earliest = None
+    if not starts.empty:
+        minutes = starts["start"].dt.hour * 60 + starts["start"].dt.minute
+        earliest = starts.loc[minutes.idxmin(), "start"]
+
+    if strength_sets.empty:
+        year_sets = strength_sets
+    else:
+        year_sets = strength_sets[_between(strength_sets["day"], first, through)]
+    reps = int(year_sets["reps"].fillna(0).sum()) if not year_sets.empty else 0
+    tonnage = (
+        float((year_sets["weight_kg"].fillna(0) * year_sets["reps"].fillna(0)).sum())
+        if not year_sets.empty else 0.0
+    )
+
+    raced = tuple(
+        _race_day(r, activities)
+        for r in sorted(races, key=lambda r: r.date)
+        if first <= r.date <= through
+    )
+    upcoming = [r for r in races if r.date > through]
+    next_race = min(upcoming, key=lambda r: r.date) if upcoming else None
+
+    recap = YearRecap(
+        year=year,
+        through=through,
+        days_elapsed=(through - first).days + 1,
+        active_days=len(active),
+        sessions=len(rows),
+        hours=round(float(rows["hours"].sum()), 1),
+        longest_streak=streak,
+        streak_end=streak_end,
+        group_hours=_group_hours(rows),
+        calendar=_calendar(frame, first, last),
+        month_km=month_km,
+        run_km=round(float(valid["km"].sum()), 1) if not valid.empty else 0.0,
+        runs=len(valid),
+        outdoor_km=round(float(valid.loc[~valid["is_treadmill"], "km"].sum()), 1)
+        if not valid.empty else 0.0,
+        treadmill_km=round(float(valid.loc[valid["is_treadmill"], "km"].sum()), 1)
+        if not valid.empty else 0.0,
+        excluded_runs=excluded,
+        longest_run_km=longest_km,
+        longest_run_day=longest_day,
+        best_week_start=best_week_start,
+        best_week_km=best_week_km,
+        start_hours=start_hours,
+        weekday_counts=weekday_counts,
+        earliest_start=earliest,
+        reps=reps,
+        working_sets=len(year_sets),
+        tonnage_kg=round(tonnage),
+        gain=_lift_gain(strength_sets, first, through),
+        races=raced,
+        next_race=next_race,
+        days_to_next=(next_race.date - through).days if next_race else None,
+    )
+    return replace(recap, takeaways=year_takeaways(recap))

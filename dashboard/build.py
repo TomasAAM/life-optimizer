@@ -185,12 +185,21 @@ def _recap_html(
         )
         for month in months
     ]
+    years = [
+        recap_metrics.build_year_recap(
+            year, today, activities, runs, strength_sets, DEFAULT_CONFIG.races,
+        )
+        for year in recap_metrics.available_years(activities, today)
+    ]
     # Open on the last finished month: on the 2nd, two days of October say
-    # far less than the whole of September.
+    # far less than the whole of September. In Wrapped season the year opens.
     finished = [r for r in recaps if not r.in_progress]
     selected = (finished[0] if finished else recaps[0]).key
-    logger.info("Recap: %d months, opening on %s", len(recaps), selected)
-    return recap_tab.recap_section_html(recaps, selected)
+    season = recap_metrics.wrapped_season_year(today)
+    if any(y.year == season for y in years):
+        selected = str(season)
+    logger.info("Recap: %d months, %d years, opening on %s", len(recaps), len(years), selected)
+    return recap_tab.recap_section_html(recaps, selected, years)
 
 
 def main() -> None:
