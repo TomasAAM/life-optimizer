@@ -850,8 +850,9 @@ def _year_hours(recap: rm.YearRecap, fmt: CardFormat, photo: CardPhoto | None = 
         kicker("Early riser" if top < rm.EARLY_HOUR else "Your hour")
         + hero(f"{top % 12 or 12}", "a.m." if top < 12 else "p.m.", size=fmt.hero_px)
     )
+    # A no-break space keeps "8 a.m." on one line when the caption wraps.
     caption = _caption(f"{100 * recap.early_share:.0f}% of sessions started before "
-                       f"{_hour_label(rm.EARLY_HOUR)}")
+                       f"{_hour_label(rm.EARLY_HOUR).replace(' ', chr(160))}")
     if photo is None:
         body = (head + caption + f"<div class='yr-centre' style='width:{fmt.clock_px}px'>"
                 f"{_clock_svg(recap.start_hours)}</div>")
@@ -1324,8 +1325,9 @@ body.recap-locked { overflow: hidden; }
   __SIGNAL__ 80%); }
 .yr-bg.t-paper img { filter: grayscale(1) contrast(1.1) brightness(1.1); }
 .yr-bg.t-paper .yr-tint { background: __PAPER__; mix-blend-mode: multiply; }
-.yr-bg.t-paper .yr-fade { background: linear-gradient(180deg, __PAPER__ 0%,
-  rgba(236,230,218,.9) 30%, rgba(236,230,218,0) 50%); }
+.yr-bg.t-paper .yr-fade { background:
+  linear-gradient(90deg, __PAPER__ 0%, __PAPER__ 24%, rgba(236,230,218,0) 42%),
+  linear-gradient(180deg, __PAPER__ 0%, __PAPER__ 32%, rgba(236,230,218,0) 52%); }
 .has-photo .p-grain { display: none; }
 .has-photo .yr-kick, .has-photo .yr-hero, .has-photo .yr-year, .has-photo .yr-unit,
 .has-photo .yr-trio { position: relative; }
@@ -1339,7 +1341,7 @@ body.recap-locked { overflow: hidden; }
   font-size: 7.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase;
   color: __PAPER__; opacity: .8; }
 .yr-foot { margin-top: auto; display: flex; align-items: center; gap: 10px; }
-.yr-corner { flex: 0 0 116px; margin: -4px 0 -4px -6px; }
+.yr-corner { flex: 0 0 168px; margin: -6px 0 -10px -10px; }
 .yr-foot .yr-cap { margin: 0; }
 .has-photo .yr-mix { width: 58%; }
 .fmt-post .yr-kick { margin-top: 16px; font-size: 26px; }
