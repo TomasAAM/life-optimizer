@@ -32,12 +32,21 @@ class Race:
         appear in the generation brief so the race day and the days around it
         are planned, but they shift no phase, trigger no freshen and open no
         recovery block.
+    event : str
+        The event's own name for display (e.g. ``"Santiago Half Marathon"``).
+        Empty falls back to ``name``. Never read by the plan generator.
+    result : str or None
+        The official result once raced (e.g. ``"1st, 1:06:53"``). ``None`` means
+        no official result was recorded, so the recap shows the watch time of
+        the race-day activity instead. Never read by the plan generator.
     """
 
     name: str
     date: date
     note: str = ""
     priority: Literal["A", "B"] = "A"
+    event: str = ""
+    result: str | None = None
 
 
 @dataclass(frozen=True)
@@ -275,13 +284,24 @@ WARMUP_RULES = (
 # to re-point the whole engine — no other change needed.
 DEFAULT_CONFIG = PlanConfig(
     races=(
-        Race(name="hyrox", date=date(2026, 8, 2)),
+        # Raced before the race calendar was kept here; recorded as B so they
+        # change no block, only the yearly recap's race card.
+        Race(
+            name="21k",
+            date=date(2026, 4, 26),
+            priority="B",
+            event="Santiago Half Marathon",
+        ),
+        Race(name="hyrox", date=date(2026, 8, 2), event="HYROX-format race, San Bernardo"),
+        Race(name="10k", date=date(2026, 8, 30), priority="B", event="10 km road race"),
         Race(
             name="hyrox",
             date=date(2026, 11, 14),
             note="Hybrid Monkey VI, La Reina: a HYROX simulator raced as mixed doubles "
             "Open with the athlete's sister. Partners run each 1 km together and split the "
             "stations, so station efforts are shorter and harder with partner rest",
+            event="Hybrid Monkey VI, mixed doubles",
+            result="1st, 1:06:53",
         ),
         Race(
             name="5k",
@@ -289,6 +309,7 @@ DEFAULT_CONFIG = PlanConfig(
             note="Road 5k raced all-out six days before the doubles race. Trained "
             "through: easy days either side, no freshen",
             priority="B",
+            event="5 km road race",
         ),
         Race(
             name="10k",
@@ -296,10 +317,12 @@ DEFAULT_CONFIG = PlanConfig(
             note="Road 10k eight days after the doubles race, trained through. Also "
             "the next check of the LT2 anchor, as the 2026-08-30 10k was",
             priority="B",
+            event="10 km road race",
         ),
         Race(
             name="hyrox",
             date=date(2027, 3, 6),
+            event="HYROX Santiago, singles Pro",
             note="HYROX Santiago, singles Men's Pro: every station at Pro loads, no "
             "partner rest. Running is the limiter; pacing is set from the Pro-load "
             "benchmark sims, not from doubles splits",
