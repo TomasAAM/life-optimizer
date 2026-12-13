@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from datetime import date
+from datetime import date, timedelta
 
 from ingest import run
 from ingest.garmin_activities import GarminActivitiesResult
@@ -114,6 +114,9 @@ def test_status_storage_failure_blocks_deployment(monkeypatch) -> None:
 
 def test_watermark_is_source_specific_and_overlapping() -> None:
     """The restart date rewinds one source without consulting another table."""
+    # Relative to today: the watermark never rewinds past the lookback floor
+    # (today minus DEFAULT_LOOKBACK_DAYS), so a fixed date eventually hits it.
+    latest = date.today() - timedelta(days=10)
 
     class _Query:
         def select(self, column: str) -> "_Query":
@@ -131,7 +134,7 @@ def test_watermark_is_source_specific_and_overlapping() -> None:
 
         def execute(self):
             return type(
-                "Response", (), {"data": [{"start_time": "2026-09-12T07:00:00Z"}]}
+                "Response", (), {"data": [{"start_time": f"{latest.isoformat()}T07:00:00Z"}]}
             )()
 
     class _Client:
@@ -141,4 +144,4 @@ def test_watermark_is_source_specific_and_overlapping() -> None:
 
     assert run.get_last_synced_date(
         _Client(), "garmin_activities", "start_time", overlap_days=2
-    ) == date(2026, 9, 10)
+    ) == latest - timedelta(days=2)
