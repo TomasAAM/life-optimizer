@@ -1,452 +1,6 @@
 {
   "weeks": [
     {
-      "rationale": "Base week 1 of 16 to HYROX Santiago. Saturday's doubles race recovered on Sunday, so Monday trains normally. Sunday's 10k is a B race, trained through, and the week's key session; it also re-checks the 4:10 @ 178 threshold anchor. About 62 km.",
-      "methodology": "Polarized volume with easy runs capped at LT1 (145). One threshold session to keep LT2 rising, dosed so the B race stays a fair test. Heavy and explosive strength on Tuesday morning for running economy and sled power, a day before threshold. Station technique at Pro loads to start the singles-specific work.",
-      "sessions": [
-        {
-          "day": "Monday",
-          "session_type": "strength",
-          "title": "Upper Strength (AM) + Easy Run (PM)",
-          "zone": "Endurance",
-          "intensity": "moderate",
-          "duration_min": 105,
-          "distance_m": 8000,
-          "prescription": "AM: OHP 4x4 @ 62.5 kg; weighted pull-up 5x3 @ +20 kg; DB bench 3x8 @ 75 lb/hand; DB row 3x10/side @ 70 lb; farmers carry 3x50 m @ 2x32 kg; hanging knee raise 3x10. PM: 50 min easy, HR <=145 governs (~8 km).",
-          "steps": [
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Overhead press 4x4",
-              "target": "RPE 8, 1-2 RIR, 2-3 min rest, fast concentric. Rest ~60 s after the light warm-up sets and ~2 min before the first working set. Use each warm-up set to rehearse one cue (brace, bar path, depth). Film the last warm-up and one working set from the side every two weeks.",
-              "load": "62.5 kg",
-              "working_weight": 62.5,
-              "implement": "barbell",
-              "ramp": "full"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Weighted pull-up 5x3",
-              "target": "RPE 8, full hang, 2-3 min rest",
-              "load": "+20 kg",
-              "working_weight": 20,
-              "implement": "belt",
-              "ramp": "short"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Dumbbell bench press 3x8",
-              "target": "RPE 7-8, 2 min rest",
-              "load": "75 lb per hand",
-              "working_weight": 75,
-              "implement": "dumbbell",
-              "ramp": "single"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "One-arm dumbbell row 3x10/side",
-              "target": "RPE 7-8, pause at the top",
-              "load": "70 lb",
-              "working_weight": 70,
-              "implement": "dumbbell",
-              "ramp": "single"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Farmers carry 3x50 m",
-              "target": "Tall, fast walk; 90 s rest",
-              "load": "2x32 kg kettlebells"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Hanging knee raise 3x10",
-              "target": "Controlled, no swing",
-              "load": "bodyweight"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "50 min easy (PM)",
-              "target": "HR <=145 governs; ~8 km is a guide, not a goal.",
-              "load": null,
-              "duration_s": 3000,
-              "hr_max": 145
-            }
-          ],
-          "purpose": "Keep upper strength and grip moving two days after the race.",
-          "why": "Sunday's recovery run was the post-race day, so Monday trains normally (your call). Upper body only, so the legs that pushed sleds on Saturday get a third easy day.",
-          "hyrox_focus": "grip, pulling"
-        },
-        {
-          "day": "Tuesday",
-          "session_type": "strength",
-          "title": "Hinge-Emphasis Lower (AM) + Easy Run (PM)",
-          "zone": "Endurance",
-          "intensity": "moderate",
-          "duration_min": 100,
-          "distance_m": 7000,
-          "prescription": "AM: box jump 3x3; hurdle hops 3x5; trap-bar 1x3 @ 150 kg then 3x3 @ 140 kg; back squat 2x3 @ 110 kg; hip thrust 3x8 @ 140 kg; Nordic curl 3x4; single-leg calf raise 3x12/side @ 60 lb. Compounds RPE 7-8, never to failure. PM: 45 min easy, HR <=145 governs (~7 km).",
-          "steps": [
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Box jump 3x3",
-              "target": "Step down, full reset between reps",
-              "load": "bodyweight"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Hurdle hops 3x5",
-              "target": "Quick, stiff contacts; full rest",
-              "load": "bodyweight"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Trap-bar deadlift 1x3 top set",
-              "target": "RPE 8. Cut rule: if the last warm-up set moves slowly (legs still heavy from Saturday's race), skip this top set and do the back-offs only. Rest ~60 s after the light warm-up sets and ~2 min before the first working set. Use each warm-up set to rehearse one cue (brace, bar path, depth). Film the last warm-up and one working set from the side every two weeks.",
-              "load": "150 kg",
-              "working_weight": 150,
-              "implement": "trap_bar",
-              "ramp": "full"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Trap-bar deadlift 3x3 back-off",
-              "target": "RPE 7-8, 1-2 RIR, 2-3 min rest, fast concentric",
-              "load": "140 kg",
-              "working_weight": 140,
-              "implement": "trap_bar",
-              "ramp": null
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Back squat 2x3",
-              "target": "RPE 7-8, crisp; secondary lift today",
-              "load": "110 kg",
-              "working_weight": 110,
-              "implement": "barbell",
-              "ramp": "short"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Hip thrust 3x8",
-              "target": "RPE 7-8, 1-2 RIR, 2 min rest",
-              "load": "140 kg",
-              "working_weight": 140,
-              "implement": "barbell",
-              "ramp": "single"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Nordic hamstring curl 3x4",
-              "target": "Slow eccentric, hands catch at the bottom",
-              "load": "bodyweight"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Single-leg calf raise 3x12/side",
-              "target": "Full range, pause at the top",
-              "load": "60 lb dumbbell",
-              "working_weight": 60,
-              "implement": "dumbbell",
-              "ramp": null
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "45 min easy (PM)",
-              "target": "HR <=145 governs; ~7 km is a guide, not a goal.",
-              "load": null,
-              "duration_s": 2700,
-              "hr_max": 145
-            }
-          ],
-          "purpose": "Keep maximal hinge strength rising for sled power and running economy.",
-          "why": "Loads are your logged ones (trap-bar 150x3 on 10-21). The cut rule covers leftover race fatigue: back-offs only if the warm-up is slow. Squat stays a secondary 2x3.",
-          "hyrox_focus": "sled power, running economy"
-        },
-        {
-          "day": "Wednesday",
-          "session_type": "run",
-          "title": "Threshold 3x10 min",
-          "zone": "Threshold",
-          "intensity": "hard",
-          "duration_min": 62,
-          "distance_m": 12600,
-          "prescription": "15 min warm-up with 4 strides; 3x10 min @ 4:10-4:12/km (HR settling <=178), 2:30 jog between; 2 km cooldown. Cut rule: if rep 1 won't settle at <=178 bpm (heavy legs from Tuesday), stop after rep 2.",
-          "steps": [
-            {
-              "phase": "warmup",
-              "kind": "run",
-              "metric": "10 min easy",
-              "target": "HR <=145",
-              "load": null,
-              "duration_s": 600,
-              "hr_max": 145
-            },
-            {
-              "phase": "warmup",
-              "kind": "run",
-              "metric": "5 min easy + 4x20 s strides",
-              "target": "4x20 s relaxed-fast strides spread evenly, easy jog between (no walking)",
-              "load": null,
-              "duration_s": 300
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "Rep 1: 10 min at threshold",
-              "target": "4:10-4:12/km. Cut rule: if rep 1 won't settle at <=178 bpm (heavy legs from Tuesday), stop after rep 2.",
-              "load": null,
-              "duration_s": 600,
-              "pace_fast_s_per_km": 250,
-              "pace_slow_s_per_km": 252,
-              "hr_max": 178
-            },
-            {
-              "phase": "main",
-              "kind": "rest",
-              "metric": "2:30 jog recovery",
-              "target": "easy jog, no walking",
-              "load": null,
-              "duration_s": 150
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "Rep 2: 10 min at threshold",
-              "target": "4:10-4:12/km. Cut rule: if rep 1 won't settle at <=178 bpm (heavy legs from Tuesday), stop after rep 2.",
-              "load": null,
-              "duration_s": 600,
-              "pace_fast_s_per_km": 250,
-              "pace_slow_s_per_km": 252,
-              "hr_max": 178
-            },
-            {
-              "phase": "main",
-              "kind": "rest",
-              "metric": "2:30 jog recovery",
-              "target": "easy jog, no walking",
-              "load": null,
-              "duration_s": 150
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "Rep 3: 10 min at threshold",
-              "target": "4:10-4:12/km. Cut rule: if rep 1 won't settle at <=178 bpm (heavy legs from Tuesday), stop after rep 2.",
-              "load": null,
-              "duration_s": 600,
-              "pace_fast_s_per_km": 250,
-              "pace_slow_s_per_km": 252,
-              "hr_max": 178
-            },
-            {
-              "phase": "cooldown",
-              "kind": "run",
-              "metric": "2 km easy",
-              "target": "walk until HR is under 145, then jog easy",
-              "load": null,
-              "distance_m": 2000
-            }
-          ],
-          "purpose": "Raise LT2 pace, the single biggest lever on the 8 km of running.",
-          "why": "30 min at threshold, four days before the 10k, keeps the weekly LT2 stimulus without blunting Sunday. Not more: the 10k is the week's key session.",
-          "hyrox_focus": "running"
-        },
-        {
-          "day": "Thursday",
-          "session_type": "functional",
-          "title": "Station Technique (AM, by 06:45) + Easy Run (PM)",
-          "zone": "Endurance",
-          "intensity": "moderate",
-          "duration_min": 90,
-          "distance_m": 6000,
-          "prescription": "AM, done by 06:45 (07:00 class): SkiErg 3x250 m + row 3x250 m @ damper 6-7; wall balls 4x15 @ 9 kg; burpee broad jumps 3x8; sandbag lunges 2x25 m @ 30 kg; farmers carry 2x50 m @ 2x32 kg. RPE 5-6, technique only, five days after the race. No sleds on Thursday. PM: 35 min easy, HR <=145 governs (~6 km).",
-          "steps": [
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "SkiErg 3x250 m",
-              "target": "RPE 5-6, technique only, five days after the race; 60 s rest",
-              "load": "damper 6-7"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Row 3x250 m",
-              "target": "Legs-then-back sequence; 60 s rest",
-              "load": "damper 6-7"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Wall balls 4x15",
-              "target": "Every rep to the 3.0 m target; 60 s rest",
-              "load": "9 kg"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Burpee broad jumps 3x8",
-              "target": "Step-up allowed, land soft; 60 s rest",
-              "load": "bodyweight"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Sandbag lunges 2x25 m",
-              "target": "Knee kisses the floor, upright torso; 90 s rest",
-              "load": "30 kg"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Farmers carry 2x50 m",
-              "target": "Fast walk, no drops; 60 s rest",
-              "load": "2x32 kg"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "35 min easy (PM)",
-              "target": "HR <=145 governs; ~6 km is a guide, not a goal.",
-              "load": null,
-              "duration_s": 2100,
-              "hr_max": 145
-            }
-          ],
-          "purpose": "Rehearse every non-sled station at Pro loads with clean technique.",
-          "why": "Singles Pro means 100 wall balls at 9 kg and lunges at 30 kg with no partner rest. Low RPE this week because Saturday's race and Sunday's 10k bracket it. No sleds on Thursday (07:00 class).",
-          "hyrox_focus": "wall balls, lunges, farmers carry"
-        },
-        {
-          "day": "Friday",
-          "session_type": "run",
-          "title": "Easy Run + Strides",
-          "zone": "Endurance",
-          "intensity": "easy",
-          "duration_min": 55,
-          "distance_m": 9000,
-          "prescription": "55 min easy with 6x20 s strides in the second part, HR <=145 outside the strides.",
-          "steps": [
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "20 min easy",
-              "target": "HR <=145 governs; ~9 km over the whole run is a guide, not a goal.",
-              "load": null,
-              "duration_s": 1200,
-              "hr_max": 145
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "35 min easy with 6x20 s strides",
-              "target": "6x20 s relaxed-fast strides spread evenly, easy jog between (no walking); HR <=145 outside the strides",
-              "load": null,
-              "duration_s": 2100
-            }
-          ],
-          "purpose": "Aerobic volume with a touch of speed before the 10k.",
-          "why": "Strides keep the legs sharp without fatigue two days before racing.",
-          "hyrox_focus": null
-        },
-        {
-          "day": "Saturday",
-          "session_type": "run",
-          "title": "Pre-Race Shakeout",
-          "zone": "Endurance",
-          "intensity": "easy",
-          "duration_min": 30,
-          "distance_m": 5000,
-          "prescription": "30 min easy with 4x20 s strides, HR <=145 outside the strides.",
-          "steps": [
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "10 min easy",
-              "target": "HR <=145 governs; ~5 km over the whole run is a guide, not a goal.",
-              "load": null,
-              "duration_s": 600,
-              "hr_max": 145
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "20 min easy with 4x20 s strides",
-              "target": "4x20 s relaxed-fast strides spread evenly, easy jog between (no walking); HR <=145 outside the strides",
-              "load": null,
-              "duration_s": 1200
-            }
-          ],
-          "purpose": "Loosen up for tomorrow's 10k.",
-          "why": "Short and easy: the race is the work.",
-          "hyrox_focus": null
-        },
-        {
-          "day": "Sunday",
-          "session_type": "run",
-          "title": "10k Race (B) + Warm-up/Cooldown",
-          "zone": "Threshold",
-          "intensity": "hard",
-          "duration_min": 77,
-          "distance_m": 14600,
-          "prescription": "15 min warm-up with 4 strides; 10 km race (km 1-2 at 4:00-4:05, then by feel); 2 km cooldown. Cut rule: HR over 190 before km 3 -> ease to 4:05 and hold. Lap every km.",
-          "steps": [
-            {
-              "phase": "warmup",
-              "kind": "run",
-              "metric": "10 min easy",
-              "target": "HR <=145",
-              "load": null,
-              "duration_s": 600,
-              "hr_max": 145
-            },
-            {
-              "phase": "warmup",
-              "kind": "run",
-              "metric": "5 min easy + 4x20 s strides",
-              "target": "4x20 s relaxed-fast strides spread evenly, easy jog between (no walking)",
-              "load": null,
-              "duration_s": 300
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "10 km race",
-              "target": "Km 1-2 at 4:00-4:05/km, then race by feel. Cut rule: if HR is over 190 before km 3, ease to 4:05 and hold. Lap every km.",
-              "load": null,
-              "distance_m": 10000
-            },
-            {
-              "phase": "cooldown",
-              "kind": "run",
-              "metric": "2 km easy",
-              "target": "walk until HR is under 145, then jog easy",
-              "load": null,
-              "distance_m": 2000
-            }
-          ],
-          "purpose": "Race it, and use it as the check on the 4:10 @ 178 threshold anchor.",
-          "why": "A B race: trained through with no freshen. Avg HR from km 2-10 and the pace re-check LT2, as the 08-30 10k did. Its result sets next week's threshold pace.",
-          "hyrox_focus": "running"
-        }
-      ]
-    },
-    {
       "rationale": "Load week 2 of 3 in cycle 1 (C1 Base I), about 59 km. New order: Monday threshold in the park, Tuesday lower + sleds, Wednesday upper + ergs, Thursday high-rep full body. Monday is the day after the 10k (go/no-go), and the official HYROX PFT, raced as a B race in place of the long run, ran on Friday 11-27 (not Saturday as first planned), so the weekend became two easy runs.",
       "methodology": "Pyramidal base: easy runs capped at LT1 (145), one threshold session in 1 km reps (doctor: 10-min reps too long), heavy strength twice a week (3-5 reps) plus one higher-rep full-body session (12-20 reps), and all 8 stations across the three gym days. 3 load weeks + 1 lighter week per cycle.",
       "sessions": [
@@ -1284,7 +838,7 @@
           "intensity": "moderate",
           "duration_min": 115,
           "distance_m": 8500,
-          "prescription": "AM: OHP 4x4 @ 65 kg; weighted pull-up 5x3 @ +22.5 kg; DB bench 3x8 @ 80 lb/hand; DB row 3x10/side @ 75 lb; then SkiErg 1000 m + row 1000 m at race effort (RPE 7-8), 3 min between; farmers carry 4x50 m @ 2x32 kg. PM: 50 min easy, HR <=145 governs (~8.5 km).",
+          "prescription": "AM: OHP 4x4 @ 65 kg; weighted pull-up 5x3 @ +22.5 kg; DB bench 3x8 @ 75 lb/hand; DB row 3x10/side @ 75 lb; then SkiErg 1000 m + row 1000 m at race effort (RPE 7-8), 3 min between; farmers carry 4x50 m @ 2x32 kg. PM: 50 min easy, HR <=145 governs (~8.5 km).",
           "steps": [
             {
               "phase": "main",
@@ -1311,8 +865,8 @@
               "kind": "strength",
               "metric": "Dumbbell bench press 3x8",
               "target": "RPE 7-8, 2 min rest",
-              "load": "80 lb per hand",
-              "working_weight": 80,
+              "load": "75 lb per hand",
+              "working_weight": 75,
               "implement": "dumbbell",
               "ramp": "single"
             },
@@ -1747,7 +1301,7 @@
           "intensity": "easy",
           "duration_min": 85,
           "distance_m": 6000,
-          "prescription": "Lighter week. AM: OHP 3x4 @ 65 kg; weighted pull-up 3x3 @ +22.5 kg; DB bench 2x8 @ 80 lb/hand; DB row 2x10/side @ 75 lb; SkiErg 2x250 m + row 2x250 m at RPE 6. PM: 35 min easy on the home treadmill in the evening (~6 km).",
+          "prescription": "Lighter week. AM: OHP 3x4 @ 65 kg; weighted pull-up 3x3 @ +22.5 kg; DB bench 2x8 @ 75 lb/hand; DB row 2x10/side @ 75 lb; SkiErg 2x250 m + row 2x250 m at RPE 6. PM: 35 min easy on the home treadmill in the evening (~6 km).",
           "steps": [
             {
               "phase": "main",
@@ -1774,8 +1328,8 @@
               "kind": "strength",
               "metric": "Dumbbell bench press 2x8",
               "target": "RPE 7",
-              "load": "80 lb per hand",
-              "working_weight": 80,
+              "load": "75 lb per hand",
+              "working_weight": 75,
               "implement": "dumbbell",
               "ramp": "single"
             },
@@ -2012,6 +1566,679 @@
           ],
           "purpose": "Easy volume closing the cycle.",
           "why": "Lighter-week close while travelling; cycle 2 starts Monday 12-14 and ends its first week with the Pro sim on 12-19.",
+          "hyrox_focus": null
+        }
+      ]
+    },
+    {
+      "rationale": "C2 (Base II) week 1 of 3, a load week of about 67 km built around Pro sim #1 on Saturday 12-19. Upper strength opens the week in the gym and threshold steps to 4:07-4:09 for 7 reps on Wednesday after 12-07 earned the progression; heavy lower and upper days progress from the loads lifted in C1. Thursday and Friday stay easy so the sim measures fitness, and Sunday is the easy long run.",
+      "methodology": "Polarized volume with every easy run capped at LT1 (145) and prescribed by time. One threshold session at a fixed pace with a rep-based progression rule. Heavy compound lifts at RPE 7-8 with full rests for running economy and sled power, progressed by load or reps from recorded sets. Pro-load stations, with the benchmark placed after two easy days.",
+      "sessions": [
+        {
+          "day": "Monday",
+          "session_type": "strength",
+          "title": "Upper Strength + Wall Balls/Ergs/Carry (AM) + Easy Run (PM)",
+          "zone": "Endurance",
+          "intensity": "moderate",
+          "duration_min": 120,
+          "distance_m": 7000,
+          "prescription": "AM: OHP 4x5 @ 65 kg; weighted pull-up 5x3 @ +25 kg; DB bench 3x10 @ 75 lb/hand; DB row 3x10/side @ 75 lb; then wall balls 3x20 @ 9 kg fresh (60 s rest); SkiErg 500 m + row 500 m at race pace (3 min between); farmers carry 3x50 m @ 2x32 kg. PM: 45 min easy, HR <=145 governs (~7 km).",
+          "steps": [
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Overhead press 4x5",
+              "target": "RPE 8, 1-2 RIR, 2-3 min rest, fast concentric. If set 1 grinds, do 4x4. All fives clean = 67.5 kg next time. Rest ~60 s after the light warm-up sets and ~2 min before the first working set. Use each warm-up set to rehearse one cue (brace, bar path, depth). Film the last warm-up and one working set from the side every two weeks.",
+              "load": "65 kg",
+              "working_weight": 65,
+              "implement": "barbell",
+              "ramp": "full"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Weighted pull-up 5x3",
+              "target": "RPE 8, full hang, 2-3 min rest. If set 1 is a grind, drop to +22.5 kg",
+              "load": "+25 kg",
+              "working_weight": 25,
+              "implement": "belt",
+              "ramp": "short"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Dumbbell bench press 3x10",
+              "target": "RPE 8, 2 min rest. 75 lb is the gym's heaviest dumbbell, so progress by reps: 3x10 clean = 3x12 next time",
+              "load": "75 lb per hand",
+              "working_weight": 75,
+              "implement": "dumbbell",
+              "ramp": "single"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "One-arm dumbbell row 3x10/side",
+              "target": "RPE 7-8, pause at the top",
+              "load": "75 lb",
+              "working_weight": 75,
+              "implement": "dumbbell",
+              "ramp": "single"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Wall balls 3x20",
+              "target": "Fresh, every rep to 3.0 m, unbroken; 60 s rest. Note the time per set.",
+              "load": "9 kg"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "SkiErg 500 m",
+              "target": "Race pace, RPE 7: even splits, long strong pulls. 3 min rest.",
+              "load": "damper 6-7"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Row 500 m",
+              "target": "Race pace, RPE 7: legs then back. 2 min rest.",
+              "load": "damper 6-7"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Farmers carry 3x50 m",
+              "target": "Tall, fast walk; 60 s rest",
+              "load": "2x32 kg"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "45 min easy (PM)",
+              "target": "HR <=145 governs; ~7 km is a guide, not a goal.",
+              "load": null,
+              "duration_s": 2700,
+              "hr_max": 145
+            }
+          ],
+          "purpose": "Upper strength plus the week's fresh Pro wall-ball exposure and erg/carry touch.",
+          "why": "OHP 65x4 held for 4 sets twice, so it progresses by reps; the pull-up held +22.5 for 5x3 twice. Moved to Monday (Tom\u00e1s, 12-13: gym instead of the park); the Hyrox zone is free Monday, so wall balls and ergs fit. Ergs drop from 1000 m to 500 m so Saturday's erg splits measure fitness, not fatigue.",
+          "hyrox_focus": "wall balls, SkiErg, row, farmers carry"
+        },
+        {
+          "day": "Tuesday",
+          "session_type": "strength",
+          "title": "Squat-Emphasis Lower + Sleds (AM) + Easy Run (PM)",
+          "zone": "Endurance",
+          "intensity": "moderate",
+          "duration_min": 105,
+          "distance_m": 7000,
+          "prescription": "AM (sleds before 06:45, 07:00 class): box jump 3x3; sled push 50 m @ 202 kg + sled pull 50 m @ 153 kg x3 rounds, RPE 7; back squat 4x3 @ 120 kg; trap-bar 2x3 @ 145 kg; hip thrust 3x8 @ 140 kg. Compounds RPE 7-8, never to failure, 2.5-3 min rest. PM: 45 min easy, HR <=145 governs (~7 km).",
+          "steps": [
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Box jump 3x3",
+              "target": "Step down, full reset between reps",
+              "load": "bodyweight"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled push 50 m (4x12.5 m), round 1 of 3",
+              "target": "RPE 7, low hips, short fast steps. Done by 06:45 (07:00 class).",
+              "load": "202 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled pull 50 m, round 1 of 3",
+              "target": "Then 2 min walk before the next round",
+              "load": "153 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled push 50 m (4x12.5 m), round 2 of 3",
+              "target": "RPE 7, low hips, short fast steps.",
+              "load": "202 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled pull 50 m, round 2 of 3",
+              "target": "Then 2 min walk before the next round",
+              "load": "153 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled push 50 m (4x12.5 m), round 3 of 3",
+              "target": "RPE 7, low hips, short fast steps.",
+              "load": "202 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled pull 50 m, round 3 of 3",
+              "target": "Stop the round if hips rise or steps go flat-footed",
+              "load": "153 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Back squat 4x3",
+              "target": "RPE 8, 2.5-3 min rest, fast concentric. If set 1 grinds, finish at 115 kg. End the set when a rep looks different; back pain mid-set ends that lift for the day. Rest ~60 s after the light warm-up sets and ~2 min before the first working set. Use each warm-up set to rehearse one cue (brace, bar path, depth). Film the last warm-up and one working set from the side every two weeks.",
+              "load": "120 kg",
+              "working_weight": 120,
+              "implement": "barbell",
+              "ramp": "full"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Trap-bar deadlift 2x3",
+              "target": "RPE 7, secondary lift today, fast concentric, 2.5 min rest",
+              "load": "145 kg",
+              "working_weight": 145,
+              "implement": "trap_bar",
+              "ramp": "short"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Barbell hip thrust 3x8",
+              "target": "RPE 7-8, 1 s squeeze at the top, 2 min rest",
+              "load": "140 kg",
+              "working_weight": 140,
+              "implement": "barbell",
+              "ramp": "single"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "45 min easy (PM)",
+              "target": "HR <=145 governs; ~7 km is a guide, not a goal.",
+              "load": null,
+              "duration_s": 2700,
+              "hr_max": 145
+            }
+          ],
+          "purpose": "Squat strength and sleds at Pro loads in one trip.",
+          "why": "Squat-emphasis week (12-01 was hinge). 118 kg x3 moved for 4 sets on 11-24, so 120 is the next plate step. Sleds stay at 3 rounds: four days before the sim is enough to recover, and cutting them would lose the week's only fresh sled exposure.",
+          "hyrox_focus": "sled push, sled pull"
+        },
+        {
+          "day": "Wednesday",
+          "session_type": "run",
+          "title": "Threshold 7x1 km (park)",
+          "zone": "Threshold",
+          "intensity": "hard",
+          "duration_min": 58,
+          "distance_m": 12500,
+          "prescription": "15 min warm-up with 4 strides, then the go/no-go check. Heavy legs from Tuesday: if rep 1 won't settle at <=178, stop after rep 2. 7x1 km @ 4:07-4:09/km (never faster than 4:05), 60 s jog between; 2 km cooldown. Cut rule: if two reps in a row end above 180 bpm, stop and cool down. Progression: if the last rep ends at HR <=178, the next threshold session runs 3 s/km faster.",
+          "steps": [
+            {
+              "phase": "warmup",
+              "kind": "run",
+              "metric": "10 min easy",
+              "target": "HR <=145. Go/no-go after the strides: go if legs feel normal, easy HR is in the 130s and strides feel snappy. Otherwise run 55 min easy, HR <=145.",
+              "load": null,
+              "duration_s": 600,
+              "hr_max": 145
+            },
+            {
+              "phase": "warmup",
+              "kind": "run",
+              "metric": "5 min easy + 4x20 s strides",
+              "target": "4x20 s relaxed-fast strides, easy jog between. Heavy legs from Tuesday: if rep 1 won't settle at <=178, stop after rep 2.",
+              "load": null,
+              "duration_s": 300
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "1 km at threshold",
+              "target": "4:07-4:09/km, never faster than 4:05. Cut rule: if two reps in a row end above 180 bpm, stop and cool down.",
+              "load": null,
+              "distance_m": 1000,
+              "pace_fast_s_per_km": 247,
+              "pace_slow_s_per_km": 249
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "60 s jog",
+              "target": "easy jog, no walking",
+              "load": null,
+              "duration_s": 60
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "1 km at threshold",
+              "target": "4:07-4:09/km, never faster than 4:05. Cut rule: if two reps in a row end above 180 bpm, stop and cool down.",
+              "load": null,
+              "distance_m": 1000,
+              "pace_fast_s_per_km": 247,
+              "pace_slow_s_per_km": 249
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "60 s jog",
+              "target": "easy jog, no walking",
+              "load": null,
+              "duration_s": 60
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "1 km at threshold",
+              "target": "4:07-4:09/km, never faster than 4:05. Cut rule: if two reps in a row end above 180 bpm, stop and cool down.",
+              "load": null,
+              "distance_m": 1000,
+              "pace_fast_s_per_km": 247,
+              "pace_slow_s_per_km": 249
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "60 s jog",
+              "target": "easy jog, no walking",
+              "load": null,
+              "duration_s": 60
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "1 km at threshold",
+              "target": "4:07-4:09/km, never faster than 4:05. Cut rule: if two reps in a row end above 180 bpm, stop and cool down.",
+              "load": null,
+              "distance_m": 1000,
+              "pace_fast_s_per_km": 247,
+              "pace_slow_s_per_km": 249
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "60 s jog",
+              "target": "easy jog, no walking",
+              "load": null,
+              "duration_s": 60
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "1 km at threshold",
+              "target": "4:07-4:09/km, never faster than 4:05. Cut rule: if two reps in a row end above 180 bpm, stop and cool down.",
+              "load": null,
+              "distance_m": 1000,
+              "pace_fast_s_per_km": 247,
+              "pace_slow_s_per_km": 249
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "60 s jog",
+              "target": "easy jog, no walking",
+              "load": null,
+              "duration_s": 60
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "1 km at threshold",
+              "target": "4:07-4:09/km, never faster than 4:05. Cut rule: if two reps in a row end above 180 bpm, stop and cool down.",
+              "load": null,
+              "distance_m": 1000,
+              "pace_fast_s_per_km": 247,
+              "pace_slow_s_per_km": 249
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "60 s jog",
+              "target": "easy jog, no walking",
+              "load": null,
+              "duration_s": 60
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "1 km at threshold",
+              "target": "4:07-4:09/km, never faster than 4:05. Cut rule: if two reps in a row end above 180 bpm, stop and cool down.",
+              "load": null,
+              "distance_m": 1000,
+              "pace_fast_s_per_km": 247,
+              "pace_slow_s_per_km": 249
+            },
+            {
+              "phase": "cooldown",
+              "kind": "run",
+              "metric": "2 km easy",
+              "target": "walk until HR is under 145, then jog easy",
+              "load": null,
+              "distance_m": 2000
+            }
+          ],
+          "purpose": "Raise LT2 pace, the biggest lever on the 8 km of running.",
+          "why": "12-07's 5x1 km ended at 177 bpm, which earned the 3 s/km step; 7 reps test whether 4:07-4:09 holds over the full load-week dose. Moved to Wednesday (Tom\u00e1s, 12-13), ~24 h after Tuesday's lower session, the order that showed no clear HR cost in October (n=2). 72 h before the sim. Not more than 7 km at threshold: past ~30 min the reps drift above 180.",
+          "hyrox_focus": "running"
+        },
+        {
+          "day": "Thursday",
+          "session_type": "run",
+          "title": "Easy Run + Strides",
+          "zone": "Endurance",
+          "intensity": "easy",
+          "duration_min": 55,
+          "distance_m": 9000,
+          "prescription": "55 min easy with 6x20 s strides in the second part, HR <=145 outside the strides. No gym.",
+          "steps": [
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "20 min easy",
+              "target": "HR <=145 governs; ~9 km over the whole run is a guide, not a goal.",
+              "load": null,
+              "duration_s": 1200,
+              "hr_max": 145
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "35 min easy with 6x20 s strides",
+              "target": "6x20 s relaxed-fast strides spread evenly, easy jog between (no walking); HR <=145 outside the strides",
+              "load": null,
+              "duration_s": 2100
+            }
+          ],
+          "purpose": "Aerobic volume while the legs freshen for Saturday.",
+          "why": "No station or high-rep lower work 48 h before the sim: on 12-05 Friday's Nordics left you too sore for Saturday's block. The sim itself is this week's high-rep full-body day.",
+          "hyrox_focus": null
+        },
+        {
+          "day": "Friday",
+          "session_type": "run",
+          "title": "Easy Run + Strides (Pre-Sim)",
+          "zone": "Endurance",
+          "intensity": "easy",
+          "duration_min": 40,
+          "distance_m": 6000,
+          "prescription": "40 min easy with 4x20 s strides in the second part, HR <=145 outside the strides.",
+          "steps": [
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "15 min easy",
+              "target": "HR <=145 governs; ~6 km over the whole run is a guide, not a goal.",
+              "load": null,
+              "duration_s": 900,
+              "hr_max": 145
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "25 min easy with 4x20 s strides",
+              "target": "4x20 s relaxed-fast strides spread evenly, easy jog between (no walking); HR <=145 outside the strides",
+              "load": null,
+              "duration_s": 1500
+            }
+          ],
+          "purpose": "Stay loose for the sim.",
+          "why": "Short and easy before a maximal session; the Hyrox zone is busy on Fridays anyway.",
+          "hyrox_focus": null
+        },
+        {
+          "day": "Saturday",
+          "session_type": "sim",
+          "title": "Benchmark: Pro Simulation #1 (gym treadmill)",
+          "zone": "mixed",
+          "intensity": "hard",
+          "duration_min": 95,
+          "distance_m": 12600,
+          "prescription": "Pro sim #1 at the gym, started before 09:00 so it's cool. 15 min warm-up with 4 strides; 8 x (1 km on the treadmill + Roxzone + one station at Pro load) in race order; 2 km cooldown. Runs 1-5 @ 4:25-4:35/km with HR <=175 (over -> 10 s/km slower); runs 6-8 and wall balls free. If HR is still >180 thirty seconds after a station, the next run starts 10 s/km slower. Lap every run, Roxzone and station; log console speed per run. Any pain that changes how you move ends the sim: log what's done.",
+          "steps": [
+            {
+              "phase": "warmup",
+              "kind": "run",
+              "metric": "10 min easy",
+              "target": "HR <=145",
+              "load": null,
+              "duration_s": 600,
+              "hr_max": 145
+            },
+            {
+              "phase": "warmup",
+              "kind": "run",
+              "metric": "5 min easy + 4x20 s strides",
+              "target": "4x20 s relaxed-fast strides spread evenly, easy jog between (no walking)",
+              "load": null,
+              "duration_s": 300
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "Run 1: 1 km treadmill",
+              "load": null,
+              "distance_m": 1000,
+              "target": "4:25-4:35/km from the console, HR <=175: over -> 10 s/km slower. HR >180 30 s after the last station -> 10 s/km slower.",
+              "hr_max": 175,
+              "watch_target": "hr"
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "Transition 1 (Roxzone in)",
+              "target": "Walk/jog to the station; press lap the moment you start it.",
+              "load": null
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Station 1: SkiErg 1000 m",
+              "target": "Steady, strong pulls. Press lap the moment you finish.",
+              "load": "damper 6-7"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "Run 2: 1 km treadmill",
+              "load": null,
+              "distance_m": 1000,
+              "target": "4:25-4:35/km from the console, HR <=175: over -> 10 s/km slower. HR >180 30 s after the last station -> 10 s/km slower.",
+              "hr_max": 175,
+              "watch_target": "hr"
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "Transition 2 (Roxzone in)",
+              "target": "Walk/jog to the station; press lap the moment you start it.",
+              "load": null
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Station 2: Sled push 50 m (4x12.5 m)",
+              "target": "Low hips, short fast steps. Press lap the moment you finish.",
+              "load": "202 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "Run 3: 1 km treadmill",
+              "load": null,
+              "distance_m": 1000,
+              "target": "4:25-4:35/km from the console, HR <=175: over -> 10 s/km slower. HR >180 30 s after the last station -> 10 s/km slower.",
+              "hr_max": 175,
+              "watch_target": "hr"
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "Transition 3 (Roxzone in)",
+              "target": "Walk/jog to the station; press lap the moment you start it.",
+              "load": null
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Station 3: Sled pull 50 m",
+              "target": "Hand over hand, walk back between pulls. Press lap the moment you finish.",
+              "load": "153 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "Run 4: 1 km treadmill",
+              "load": null,
+              "distance_m": 1000,
+              "target": "4:25-4:35/km from the console, HR <=175: over -> 10 s/km slower. HR >180 30 s after the last station -> 10 s/km slower.",
+              "hr_max": 175,
+              "watch_target": "hr"
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "Transition 4 (Roxzone in)",
+              "target": "Walk/jog to the station; press lap the moment you start it.",
+              "load": null
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Station 4: Burpee broad jumps 80 m",
+              "target": "Steady rhythm, no stopping. Press lap the moment you finish.",
+              "load": "bodyweight"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "Run 5: 1 km treadmill",
+              "load": null,
+              "distance_m": 1000,
+              "target": "4:25-4:35/km from the console, HR <=175: over -> 10 s/km slower. HR >180 30 s after the last station -> 10 s/km slower.",
+              "hr_max": 175,
+              "watch_target": "hr"
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "Transition 5 (Roxzone in)",
+              "target": "Walk/jog to the station; press lap the moment you start it.",
+              "load": null
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Station 5: Row 1000 m",
+              "target": "Steady, strong legs. Press lap the moment you finish.",
+              "load": "damper 6-7"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "Run 6: 1 km treadmill",
+              "load": null,
+              "distance_m": 1000,
+              "target": "Free pace, log console speed. HR >180 30 s after the last station -> start 10 s/km slower."
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "Transition 6 (Roxzone in)",
+              "target": "Walk/jog to the station; press lap the moment you start it.",
+              "load": null
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Station 6: Farmers carry 200 m",
+              "target": "No drops if you can. Press lap the moment you finish.",
+              "load": "2x32 kg"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "Run 7: 1 km treadmill",
+              "load": null,
+              "distance_m": 1000,
+              "target": "Free pace, log console speed. HR >180 30 s after the last station -> start 10 s/km slower."
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "Transition 7 (Roxzone in)",
+              "target": "Walk/jog to the station; press lap the moment you start it.",
+              "load": null
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Station 7: Sandbag lunges 100 m",
+              "target": "Knee to the floor each rep. Press lap the moment you finish.",
+              "load": "30 kg"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "Run 8: 1 km treadmill",
+              "load": null,
+              "distance_m": 1000,
+              "target": "Free pace, log console speed. HR >180 30 s after the last station -> start 10 s/km slower."
+            },
+            {
+              "phase": "main",
+              "kind": "rest",
+              "metric": "Transition 8 (Roxzone in)",
+              "target": "Walk/jog to the station; press lap the moment you start it.",
+              "load": null
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Station 8: Wall balls 100 reps",
+              "target": "Free pace; break before form goes, every rep to 3.0 m. Press lap the moment you finish.",
+              "load": "9 kg"
+            },
+            {
+              "phase": "cooldown",
+              "kind": "run",
+              "metric": "2 km easy",
+              "target": "walk until HR is under 145, then jog easy",
+              "load": null,
+              "distance_m": 2000
+            }
+          ],
+          "purpose": "Measure singles run, Roxzone and station splits at Pro loads for the first time, in the cool.",
+          "why": "No solo Pro baseline exists, and both fades so far (11-14, 11-27) were in heat. These splits set C2's run-vs-station balance and the race pacing. Runs 1-5 are capped so an overcooked start doesn't distort the station splits; the back half is free to show what's left.",
+          "hyrox_focus": "all stations, Roxzone, compromised running"
+        },
+        {
+          "day": "Sunday",
+          "session_type": "run",
+          "title": "Easy Long Run",
+          "zone": "Endurance",
+          "intensity": "easy",
+          "duration_min": 80,
+          "distance_m": 13000,
+          "prescription": "80 min easy in the morning, HR <=145 governs (~13 km).",
+          "steps": [
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "80 min easy",
+              "target": "HR <=145 governs; ~13 km is a guide, not a goal.",
+              "load": null,
+              "duration_s": 4800,
+              "hr_max": 145
+            }
+          ],
+          "purpose": "Aerobic volume on sim-tired legs.",
+          "why": "Sim weeks put the easy long run on Sunday. 80 min, not longer: a full Pro sim the day before is the week's biggest load, and Monday opens C2 week 2.",
           "hyrox_focus": null
         }
       ]
