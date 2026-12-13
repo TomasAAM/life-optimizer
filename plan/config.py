@@ -235,6 +235,9 @@ BARBELL_KG = 20.0
 # trap-bar ramp follows.
 TRAP_BAR_KG = 20.0
 DUMBBELL_STEP_LB = 5.0
+# The heaviest dumbbell in the gym (confirmed by the athlete on 2026-12-13; there
+# is no 80 lb pair). A dumbbell lift at this load progresses by reps or tempo.
+DUMBBELL_MAX_LB = 75.0
 
 
 @dataclass(frozen=True)

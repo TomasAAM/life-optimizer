@@ -10,7 +10,8 @@ sit closest to the scheme's target fractions, preferring fewer plates on a tie.
 
 Barbell and trap-bar loads are totals in kg with plates in pairs. A dip belt
 carries one stack of kg plates and its load is the weight added to bodyweight.
-Dumbbells in this gym are in pounds and step by ``DUMBBELL_STEP_LB``.
+Dumbbells in this gym are in pounds, step by ``DUMBBELL_STEP_LB`` and stop at
+``DUMBBELL_MAX_LB``.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from typing import Iterator, Literal
 
 from plan.config import (
     BARBELL_KG,
+    DUMBBELL_MAX_LB,
     DUMBBELL_STEP_LB,
     GYM_PLATES_KG,
     RAMP_SCHEMES,
@@ -165,10 +167,13 @@ def is_loadable(working: float, implement: Implement) -> bool:
     True
     >>> is_loadable(139, "barbell")
     False
+    >>> is_loadable(80, "dumbbell")
+    False
     """
     if implement == "dumbbell":
         steps = working / DUMBBELL_STEP_LB
-        return working >= DUMBBELL_STEP_LB and abs(steps - round(steps)) < 1e-9
+        on_rack = DUMBBELL_STEP_LB <= working <= DUMBBELL_MAX_LB
+        return on_rack and abs(steps - round(steps)) < 1e-9
     target_q = _stack_target_q(working, implement)
     if target_q is None:
         return False

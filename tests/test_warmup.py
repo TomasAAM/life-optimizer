@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import pytest
 
-from plan.config import GYM_PLATES_KG, TRAP_BAR_KG
+from plan.config import DUMBBELL_MAX_LB, DUMBBELL_STEP_LB, GYM_PLATES_KG, TRAP_BAR_KG
 from plan.warmup import build_ramp, format_ramp, implement_weight_kg, is_loadable
 
 
@@ -70,12 +70,12 @@ def test_belt_ramp_reads_as_added_weight() -> None:
 
 
 def test_dumbbell_ramp_is_in_pounds_with_no_plate_line() -> None:
-    ramp = build_ramp(80, "dumbbell", "short")
+    ramp = build_ramp(75, "dumbbell", "short")
     ramp_line, plate_line = format_ramp(ramp)
 
     assert ramp.unit == "lb"
     assert all(s.load % 5 == 0 for s in ramp.sets)
-    assert ramp_line.endswith("→ 80 lb per hand")
+    assert ramp_line.endswith("→ 75 lb per hand")
     assert plate_line is None
 
 
@@ -86,12 +86,17 @@ def test_short_and_single_ramps_skip_the_empty_bar() -> None:
 
 @pytest.mark.parametrize(
     ("working", "implement"),
-    [(139, "barbell"), (21.1, "belt"), (77, "dumbbell"), (10, "barbell")],
+    [(139, "barbell"), (21.1, "belt"), (77, "dumbbell"), (80, "dumbbell"), (10, "barbell")],
 )
 def test_unloadable_weights_are_rejected(working: float, implement: str) -> None:
     assert not is_loadable(working, implement)
     with pytest.raises(ValueError, match="cannot be loaded"):
         build_ramp(working, implement, "full")
+
+
+def test_the_heaviest_dumbbell_is_the_cap() -> None:
+    assert is_loadable(DUMBBELL_MAX_LB, "dumbbell")
+    assert not is_loadable(DUMBBELL_MAX_LB + DUMBBELL_STEP_LB, "dumbbell")
 
 
 def test_a_bare_bar_working_weight_has_no_ramp() -> None:

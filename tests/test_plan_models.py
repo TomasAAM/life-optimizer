@@ -111,6 +111,7 @@ def test_step_accepts_a_complete_threshold_rep() -> None:
         ({"ramp": "full"}, "ramp requires working_weight"),
         ({"working_weight": 139, "implement": "barbell"}, "cannot be loaded"),
         ({"working_weight": 36, "implement": "dumbbell"}, "cannot be loaded"),
+        ({"working_weight": 80, "implement": "dumbbell"}, "heaviest dumbbell is 75 lb"),
     ],
 )
 def test_step_rejects_bad_working_weights(fields: dict, message: str) -> None:
@@ -133,8 +134,8 @@ def test_step_accepts_a_ramped_lift_and_old_steps_still_validate() -> None:
         "working_weight": 115, "implement": "barbell", "ramp": "full",
     })
     bench = Step.model_validate({
-        "kind": "strength", "metric": "DB bench 3x8", "load": "2x80 lb",
-        "working_weight": 80, "implement": "dumbbell", "ramp": "short",
+        "kind": "strength", "metric": "DB bench 3x8", "load": "2x75 lb",
+        "working_weight": 75, "implement": "dumbbell", "ramp": "short",
     })
     legacy = Step.model_validate({"kind": "strength", "metric": "Hip thrust 3x8", "load": "139 kg"})
 

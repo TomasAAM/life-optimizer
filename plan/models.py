@@ -13,6 +13,7 @@ from typing import Literal, Optional, Self
 
 from pydantic import BaseModel, Field, model_validator
 
+from plan.config import DUMBBELL_MAX_LB
 from plan.warmup import Implement, RampKind, is_loadable
 
 DayName = Literal[
@@ -165,6 +166,11 @@ class Step(BaseModel):
         if self.ramp is not None and self.kind != "strength":
             raise ValueError("ramp is only for strength steps.")
         if self.working_weight is not None and not is_loadable(self.working_weight, self.implement):
+            if self.implement == "dumbbell" and self.working_weight > DUMBBELL_MAX_LB:
+                raise ValueError(
+                    f"working_weight {self.working_weight:g} lb cannot be loaded: the heaviest "
+                    f"dumbbell is {DUMBBELL_MAX_LB:g} lb; progress by reps or tempo instead."
+                )
             unit = "lb" if self.implement == "dumbbell" else "kg"
             raise ValueError(
                 f"working_weight {self.working_weight:g} {unit} cannot be loaded on a "

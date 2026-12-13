@@ -33,6 +33,7 @@ from plan.config import (
     ATHLETE_LOADS,
     BARBELL_KG,
     DEFAULT_CONFIG,
+    DUMBBELL_MAX_LB,
     DUMBBELL_STEP_LB,
     GYM_PLATES_KG,
     HYROX_DIVISION,
@@ -430,7 +431,8 @@ LOADS ({HYROX_DIVISION}) — prescribe station work AT these competition standar
   STRENGTH STRUCTURE (evidence-based): {STRENGTH_TEMPLATE}
   WARM-UP RAMPS: every barbell, trap-bar, weighted pull-up/dip and dumbbell strength step carries
   `working_weight` + `implement` (barbell / trap_bar = total kg incl. the {BARBELL_KG:g} / {TRAP_BAR_KG:g} kg bar;
-  belt = kg ADDED to bodyweight; dumbbell = lb PER HAND, a multiple of {DUMBBELL_STEP_LB:g} lb, since this gym's
+  belt = kg ADDED to bodyweight; dumbbell = lb PER HAND, a multiple of {DUMBBELL_STEP_LB:g} lb and at most
+  {DUMBBELL_MAX_LB:g} lb (the heaviest dumbbell; past it, progress by reps or tempo), since this gym's
   dumbbells are in pounds: convert the kg capacities above and write the `load` text in lb too). The working
   weight must be buildable from plates of {", ".join(f"{p:g}" for p in GYM_PLATES_KG)} kg per side, or
   persist rejects the week. Set `ramp` to "full" on the first heavy lift of a session, "short" on later heavy
