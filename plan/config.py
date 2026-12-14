@@ -194,22 +194,23 @@ HYROX_STANDARDS: dict[str, str] = {
 # loads are read against this. The Body tab flags drift from the measured trend.
 ATHLETE_BODYWEIGHT_KG = 83.2
 
-# Known athlete capacities, from settled Garmin sets as of 2026-11-14 (the Strength
+# Known athlete capacities, from settled Garmin sets as of 2026-12-14 (the Strength
 # tab's load check compares these with what was lifted). Each value leads with the
 # heaviest load the evidence supports, so the load check stays meaningful. Prescribe
 # from these and progress whenever a top set leaves >2 reps in reserve; where the
 # log already shows that headroom (squat, hip thrust), the next block progresses.
 ATHLETE_LOADS: dict[str, str] = {
-    "back_squat": "115 kg for 4 sets of 3 (2026-11-03)",
-    "trap_bar_deadlift": "150 kg for top triples (2026-10-21), a 160 kg single (2026-10-27), "
-    "back-off triples at 140 kg",
-    "hip_thrust": "139 kg for sets of 8 (2026-11-03, as logged)",
+    "back_squat": "118 kg for 4 sets of 3 (2026-11-24)",
+    "trap_bar_deadlift": "155 kg for a top triple with back-off triples at 145 kg (2026-12-01), "
+    "a 160 kg single (2026-10-27)",
+    "hip_thrust": "139 kg for 3 sets of 8 (2026-11-24, as logged)",
     "weighted_step_up": "20 kg per hand",
     "wall_balls": "9 kg, ~20 unbroken (build to 25+)",
     "sandbag_lunges": "30 kg comfortable",
-    "pull_up": "bodyweight +20 kg for 5x3 (2026-11-02), +15 kg for sets of 4 (2026-11-06)",
-    "overhead_press": "62.5 kg for 4-5 reps @ RPE 8 (2026-09-21)",
-    "dumbbell_bench_press": "2x34 kg per hand for 8 reps (2026-09-21), 2x32 kg for 8-10",
+    "pull_up": "bodyweight +22.5 kg for 5x3 (2026-12-02)",
+    "overhead_press": "65 kg for 4x4 (2026-12-02) and 3x4 (2026-12-08)",
+    "dumbbell_bench_press": "75 lb (34 kg) per hand for 9/8/8 (2026-12-02); 75 lb is the gym's "
+    "heaviest dumbbell, so progress by reps",
 }
 
 # Evidence-based heavy-strength template for running economy (Blagrove 2018;
@@ -335,8 +336,8 @@ DEFAULT_CONFIG = PlanConfig(
     pre_race_freshen_days=3,
     post_race_recovery_days=1,
     sessions_per_week=7,
-    runs_per_week=4,
-    strength_per_week=2,
+    runs_per_week=7,
+    strength_per_week=3,
     rest_days=(),
     long_run_day="Saturday",
     recent_window_days=28,
