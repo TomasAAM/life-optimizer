@@ -1,7 +1,7 @@
 # Benchmarks — hybrid endurance (Hyrox + 21k)
 
-Progress-tracking battery for the macrocycle toward the **Hybrid Monkey VI Hyrox simulator
-(2026-11-14, mixed doubles Open)**; the 2026-12-13 Hyrox was cancelled. The
+Progress-tracking battery for the macrocycle toward **HYROX Santiago (2027-03-06, singles Men's
+Pro)**, the A race. Hybrid Monkey VI (2026-11-14, mixed doubles) was won. The
 standing 21k is the aerobic support. Generation does not read Garmin recovery or
 readiness. Benchmarks close the loop the plan can't: they verify the prescription is actually moving
 fitness, so the "err high / auto-regulate by feel" approach stays honest against a measured trend.
@@ -41,7 +41,7 @@ Companion to [METHODOLOGY.md](METHODOLOGY.md) — every benchmark maps to a limi
 | Hyrox station battery (Pro load) | every ~8 wk | controlled, fresh |
 | Compromised-run pace | continuous (read from each sim) | — |
 | Bodyweight | weekly | fasted AM |
-| **Hyrox-format race** | the event itself | **2026-11-14 (doubles: running splits are the individual signal)** |
+| **Hyrox-format race** | the event itself | **2027-03-06 HYROX Santiago, singles Pro (A race); Pro sim 2026-12-19** |
 
 ## The battery
 
@@ -125,5 +125,9 @@ Append-only. One row per measurement.
 | 2026-11-14 | Strength | Working loads (config refresh) | see notes | kg | Settled Garmin sets, 10-21..11-06 | Trap-bar 150×3 top (10-21), 160×1 (10-27), 140×3 back-offs · squat 115×3×4 (11-03) · hip thrust 139×8 (11-03, as logged) · pull-up bw+20×3×5 (11-02) · OHP and DB bench unchanged (no settled sets since). A 25 kg × 12 pull-up set on 11-06 is a Garmin merge artefact and was ignored. `ATHLETE_LOADS` updated. |
 | 2026-09-24 | Endurance | LT1 (estimate) | ~145 @ ~5:25 | bpm @ /km | Athlete's talk test on easy runs; no lab or HRV test | Above 145 full sentences stop and the athlete slows down. Easy runs had averaged 128-140 bpm (09-23: 10 km at 5:51/km, HR 136, 91% of time below 144), so the old 81-89% LTHR Endurance band (144-158) sat above the easy running. Zones now Z1 <130 · Z2 130-145 · Z3 145-166; Z4-Z5 unchanged. Pace is read off recorded runs and is only a guide. |
 | 2026-11-27 | Hyrox | HYROX PFT (official, B race) | 21:36 | min:s | Fri 19:20, watch read 30 °C (wrist, reads warm). Readiness 50 AM after a full Mon-Thu. Garmin 25219908370 | Run 1 km ~3:50/km moving, HR 183-185 from minute 1. BBJ + lunges at HR 185-189 (peak 194). Row: HR fell to 175-180. Push-ups + wall balls (6 kg): HR 150-165, so local muscular failure, not cardio. Only 2 laps, so no station splits; official splits pending. Read: fast start + pushing endurance. |
+| 2026-11-08 | Endurance | Official 5 km race | 19:05 | min:s | Watch 5.02 km in 19:15, avg HR 182. ~16-20 °C at race time (Open-Meteo, not Garmin weather) | Riegel puts it at a 39:20-39:27 10 km, in line with the 08-30 39:35 run at ~8 °C, so not a regression once heat is allowed for. |
+| 2026-11-14 | Hyrox | Hybrid Monkey VI, mixed doubles Open | 1:06:53 | h:min:s | Hyrox simulator | **1st place.** Doubles: shared stations, so only the running half is an individual signal. |
+| 2026-11-22 | Endurance | 10 km race (B race) | 39:38 for 9.64 km (watch) | min:s | Avg HR 182, 87 m gain, ~15-17 °C | **Official time and course distance pending.** The watch read 360 m short, so 39:38 is not a 10 km time; don't compare it with 08-30 or 09-13 until the official result is in. |
+| 2026-12-14 | Strength | Working loads (config refresh) | see notes | kg | Settled Garmin sets, 11-24..12-09 | Squat 118×3×4 (11-24) · trap-bar 155×3 top, 145×3 back-offs (12-01) · hip thrust 139×8×3 (11-24, unchanged) · pull-up bw+22.5×3×5 (12-02) · OHP 65×4×4 (12-02), 65×4×3 (12-08) · DB bench 75 lb (34 kg)/hand 9/8/8 (12-02), the gym's heaviest dumbbell. `ATHLETE_LOADS` updated. |
 
 _Add new rows as you test. Keep dates ISO (YYYY-MM-DD)._

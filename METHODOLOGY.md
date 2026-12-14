@@ -1,8 +1,15 @@
 # Training methodology & evidence base
 
-This plan trains a **hybrid endurance athlete** — peaking for the **Hybrid Monkey VI Hyrox simulator (2026-11-14, mixed doubles Open)**
-after the 2026-12-13 Hyrox was cancelled, then holding a base block until the next race, with a
-standing **half-marathon (21k)** as aerobic support; Hyrox has race priority. It leans on the deep
+This plan trains a **hybrid endurance athlete** for **HYROX Santiago (2027-03-06, singles Men's Pro)**,
+the A race, through four 3+1 cycles. The Hybrid Monkey VI doubles race (2026-11-14) was won
+(1st, 1:06:53). A standing **half-marathon (21k)** is aerobic support; Hyrox has race priority.
+
+Evidence rule (revised 2026-12-14): recommendations rest on systematic reviews, meta-analyses
+and position stands, or on the documented practice of top athletes and their coaches, never on
+single studies. Elite practice is enough on its own. Single studies cited below are kept only as
+supporting detail.
+
+The plan leans on the deep
 hybrid/concurrent-training, endurance, and strength literature rather than the thin Hyrox-specific
 research, and is individualized to a field-anchored LT2 (see BENCHMARKS.md), periodized toward the
 race, and self-regulated on the day by the athlete. Garmin recovery data (HRV, readiness, CTL) is
@@ -13,7 +20,12 @@ folklore, the folklore is dropped.
 
 ## Principles & sources
 
-### 1. Mostly-easy, polarized intensity distribution
+### 1. Mostly-easy, pyramidal intensity distribution
+The plan runs **pyramidal** (most volume easy, a meaningful threshold slice, little above it), as
+elite distance runners do in preparation (Casado 2022, below). A 2024 meta-analysis found
+polarized training better only for VO2peak and only in interventions under 12 weeks, with no edge
+on performance outcomes: Oliveira, Boppre & Fonseca 2024, *Sports Medicine*, 17 studies,
+n=437. https://pmc.ncbi.nlm.nih.gov/articles/PMC11329428/
 Elites accumulate ~80% of training at low intensity, with a small but potent dose of hard work and
 little "grey zone." This is why we cap hard days and keep easy days genuinely easy.
 - **Strong** — Rosenblat et al. 2019, systematic review + meta-analysis of RCTs (polarized modestly
@@ -21,7 +33,10 @@ little "grey zone." This is why we cap hard days and keep easy days genuinely ea
 - **Strong** — Casado et al. 2022, systematic review of elite distance-runner training (IJSPP):
   low-intensity dominant; performance predicted by easy volume + tempo/short intervals.
   https://journals.humankinetics.com/view/journals/ijspp/17/6/article-p820.xml
-- *Caveat:* the polarized-vs-pyramidal edge is modest; the robust finding is the large easy fraction.
+- **Strong** — Oliveira et al. 2024, meta-analysis (above): the polarized edge holds only for VO2peak
+  in interventions under 12 weeks.
+- *Caveat:* Rosenblat 2019 found a modest polarized edge; the larger 2024 pool narrowed it to
+  VO2peak in short interventions. The robust finding is the large easy fraction, not the label.
 
 ### 2. Threshold work to raise LT2
 Sparing, high-quality threshold sessions anchored on the athlete's current LT2 (≈ 178 bpm / 4:10/km,
