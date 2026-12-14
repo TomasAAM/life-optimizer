@@ -344,11 +344,11 @@ DEFAULT_CONFIG = PlanConfig(
     secondary_goal="21k",
     goal_weighting="race_priority",
     gym_access="full, mornings only",
-    # Raised 53 -> 62 on 2026-08-08 for the (since cancelled) Dec 13 macrocycle. Running is the gap
-    # to the Pro field and the old value capped the whole cycle near 61 km, below
-    # the ~65 km the goal needs. Athlete chose the aggressive step over a phased
-    # ramp; he self-regulates on the day, which is the only check on overshoot.
-    base_weekly_km=62.0,
+    # 53 -> 62 on 2026-08-08, 62 -> 66 on 2026-12-14 for C2 of the Santiago macrocycle
+    # (70 planned for C3 from 01-11). Elite Hyrox men run a median ~79 km, so running
+    # volume is the gap. The step is ~6% per cycle, well under the >30% weekly jumps
+    # the injury reviews flag; easy-run HR <=145 and no pain are the checks on overshoot.
+    base_weekly_km=66.0,
     # Full volume into the 11-14 race: only race week is peak, the 3-day freshen
     # does the rest. Chosen 2026-10-20 to match the err-high bias.
     peak_weeks=1,
