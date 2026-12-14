@@ -30,18 +30,22 @@ In every session, especially ones that touch `plan/`, `data/plan_block.json`,
 
 ## Evidence before prescription (standing rule)
 
-Every plan change goes through these checks before it is proposed (set 2026-11-03):
+Every plan change goes through these checks before it is proposed (set 2026-11-03,
+sources revised 2026-12-14):
 
 1. **Athlete data first.** Check what Garmin, the scale and the plan history show for
    the thing being changed.
-2. **Use the highest level of evidence that exists**, in this order: systematic
-   reviews, meta-analyses and position stands; randomised trials; single studies;
-   documented practice of elite coaches and athletes; convention; speculation. Drop a
-   level only when the higher one is missing, and say so.
-3. **Check elite practice when research is thin or missing.** Use named sources
-   (books, interviews, published training logs) and compare several coaches. Generic
-   coaching blogs count as convention. Note how well the elite context fits this
-   athlete's volume, recovery and schedule. Where research and elite practice
+2. **Two accepted sources, never single papers.** Either systematic reviews,
+   meta-analyses and position stands, or the documented practice of top athletes and
+   their coaches. Individual studies are not a basis for a recommendation; at most they
+   add detail to a review-level answer. Below these two sit convention and
+   speculation, labelled as such.
+3. **Top-athlete practice is enough on its own.** The research step can be skipped:
+   find how the best train, replicate it, then look for where to improve on it for
+   this athlete. Use named sources (books, interviews, published training logs),
+   compare several athletes or coaches, and prefer Hyrox pros, then elite runners.
+   Generic coaching blogs count as convention. Note how well the elite context fits
+   this athlete's volume, recovery and schedule. Where reviews and elite practice
    disagree, show both.
 4. **Retrieve, don't recall.** Search for every claim and cite it with a link in the
    same answer.
