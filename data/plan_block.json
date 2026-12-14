@@ -1571,7 +1571,7 @@
       ]
     },
     {
-      "rationale": "C2 (Base II) week 1 of 3, a load week of about 67 km built around Pro sim #1 on Saturday 12-19. Threshold opens the week in the park, stepping to 4:07-4:09 for 7 reps after 12-07 earned the progression, and upper strength moves to Wednesday; heavy lower and upper days progress from the loads lifted in C1. Thursday and Friday stay easy so the sim measures fitness, and Sunday is the easy long run.",
+      "rationale": "C2 (Base II) week 1 of 3, a load week of about 61 km built around a mixed doubles sim on Sunday 12-20 (Tom\u00e1s, 12-14: the date is the 20th and the format is mixed doubles, so the solo Pro sim needs a new date). Threshold opens the week in the park, stepping to 4:07-4:09 for 7 reps after 12-07 earned the progression, and upper strength moves to Wednesday; heavy lower and upper days progress from the loads lifted in C1. Thursday to Saturday stay easy so the sim measures fitness; the long run is dropped this week and Monday 12-21 is the recovery day after the sim.",
       "methodology": "Polarized volume with every easy run capped at LT1 (145) and prescribed by time. One threshold session at a fixed pace with a rep-based progression rule. Heavy compound lifts at RPE 7-8 with full rests for running economy and sled power, progressed by load or reps from recorded sets. Pro-load stations, with the benchmark placed after two easy days.",
       "sessions": [
         {
@@ -1962,6 +1962,30 @@
         {
           "day": "Friday",
           "session_type": "run",
+          "title": "Easy Run",
+          "zone": "Endurance",
+          "intensity": "easy",
+          "duration_min": 50,
+          "distance_m": 8000,
+          "prescription": "50 min easy, HR <=145 governs (~8 km).",
+          "steps": [
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "50 min easy",
+              "target": "HR <=145 governs; ~8 km is a guide, not a goal.",
+              "load": null,
+              "duration_s": 3000,
+              "hr_max": 145
+            }
+          ],
+          "purpose": "Easy aerobic volume two days out from the sim.",
+          "why": "Takes back part of the dropped long run; at HR <=145 and 48 h before the sim it costs nothing on Sunday.",
+          "hyrox_focus": null
+        },
+        {
+          "day": "Saturday",
+          "session_type": "run",
           "title": "Easy Run + Strides (Pre-Sim)",
           "zone": "Endurance",
           "intensity": "easy",
@@ -1988,18 +2012,18 @@
             }
           ],
           "purpose": "Stay loose for the sim.",
-          "why": "Short and easy before a maximal session; the Hyrox zone is busy on Fridays anyway.",
+          "why": "Short and easy the day before the sim.",
           "hyrox_focus": null
         },
         {
-          "day": "Saturday",
+          "day": "Sunday",
           "session_type": "sim",
-          "title": "Benchmark: Pro Simulation #1 (gym treadmill)",
+          "title": "Mixed Doubles Hyrox Sim",
           "zone": "mixed",
           "intensity": "hard",
           "duration_min": 95,
-          "distance_m": 12600,
-          "prescription": "Pro sim #1 at the gym, started before 09:00 so it's cool. 15 min warm-up with 4 strides; 8 x (1 km on the treadmill + Roxzone + one station at Pro load) in race order; 2 km cooldown. Runs 1-5 @ 4:25-4:35/km with HR <=175 (over -> 10 s/km slower); runs 6-8 and wall balls free. If HR is still >180 thirty seconds after a station, the next run starts 10 s/km slower. Lap every run, Roxzone and station; log console speed per run. Any pain that changes how you move ends the sim: log what's done.",
+          "distance_m": 12000,
+          "prescription": "Mixed doubles sim, start time to be confirmed. 15 min warm-up with 4 strides, finishing ~10 min before the start. Run together and split the stations as agreed with your partner. Runs 1-2: HR <=178 (over -> ease off), then race. Lap every run and station: the runs are your individual signal, the station splits are shared. Any pain that changes how you move ends it. 10 min easy cooldown.",
           "steps": [
             {
               "phase": "warmup",
@@ -2020,226 +2044,23 @@
             },
             {
               "phase": "main",
-              "kind": "run",
-              "metric": "Run 1: 1 km treadmill",
-              "load": null,
-              "distance_m": 1000,
-              "target": "4:25-4:35/km from the console, HR <=175: over -> 10 s/km slower. HR >180 30 s after the last station -> 10 s/km slower.",
-              "hr_max": 175,
-              "watch_target": "hr"
-            },
-            {
-              "phase": "main",
-              "kind": "rest",
-              "metric": "Transition 1 (Roxzone in)",
-              "target": "Walk/jog to the station; press lap the moment you start it.",
-              "load": null
-            },
-            {
-              "phase": "main",
               "kind": "station",
-              "metric": "Station 1: SkiErg 1000 m",
-              "target": "Steady, strong pulls. Press lap the moment you finish.",
-              "load": "damper 6-7"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "Run 2: 1 km treadmill",
-              "load": null,
-              "distance_m": 1000,
-              "target": "4:25-4:35/km from the console, HR <=175: over -> 10 s/km slower. HR >180 30 s after the last station -> 10 s/km slower.",
-              "hr_max": 175,
-              "watch_target": "hr"
-            },
-            {
-              "phase": "main",
-              "kind": "rest",
-              "metric": "Transition 2 (Roxzone in)",
-              "target": "Walk/jog to the station; press lap the moment you start it.",
-              "load": null
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Station 2: Sled push 50 m (4x12.5 m)",
-              "target": "Low hips, short fast steps. Press lap the moment you finish.",
-              "load": "202 kg incl. sled"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "Run 3: 1 km treadmill",
-              "load": null,
-              "distance_m": 1000,
-              "target": "4:25-4:35/km from the console, HR <=175: over -> 10 s/km slower. HR >180 30 s after the last station -> 10 s/km slower.",
-              "hr_max": 175,
-              "watch_target": "hr"
-            },
-            {
-              "phase": "main",
-              "kind": "rest",
-              "metric": "Transition 3 (Roxzone in)",
-              "target": "Walk/jog to the station; press lap the moment you start it.",
-              "load": null
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Station 3: Sled pull 50 m",
-              "target": "Hand over hand, walk back between pulls. Press lap the moment you finish.",
-              "load": "153 kg incl. sled"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "Run 4: 1 km treadmill",
-              "load": null,
-              "distance_m": 1000,
-              "target": "4:25-4:35/km from the console, HR <=175: over -> 10 s/km slower. HR >180 30 s after the last station -> 10 s/km slower.",
-              "hr_max": 175,
-              "watch_target": "hr"
-            },
-            {
-              "phase": "main",
-              "kind": "rest",
-              "metric": "Transition 4 (Roxzone in)",
-              "target": "Walk/jog to the station; press lap the moment you start it.",
-              "load": null
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Station 4: Burpee broad jumps 80 m",
-              "target": "Steady rhythm, no stopping. Press lap the moment you finish.",
-              "load": "bodyweight"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "Run 5: 1 km treadmill",
-              "load": null,
-              "distance_m": 1000,
-              "target": "4:25-4:35/km from the console, HR <=175: over -> 10 s/km slower. HR >180 30 s after the last station -> 10 s/km slower.",
-              "hr_max": 175,
-              "watch_target": "hr"
-            },
-            {
-              "phase": "main",
-              "kind": "rest",
-              "metric": "Transition 5 (Roxzone in)",
-              "target": "Walk/jog to the station; press lap the moment you start it.",
-              "load": null
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Station 5: Row 1000 m",
-              "target": "Steady, strong legs. Press lap the moment you finish.",
-              "load": "damper 6-7"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "Run 6: 1 km treadmill",
-              "load": null,
-              "distance_m": 1000,
-              "target": "Free pace, log console speed. HR >180 30 s after the last station -> start 10 s/km slower."
-            },
-            {
-              "phase": "main",
-              "kind": "rest",
-              "metric": "Transition 6 (Roxzone in)",
-              "target": "Walk/jog to the station; press lap the moment you start it.",
-              "load": null
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Station 6: Farmers carry 200 m",
-              "target": "No drops if you can. Press lap the moment you finish.",
-              "load": "2x32 kg"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "Run 7: 1 km treadmill",
-              "load": null,
-              "distance_m": 1000,
-              "target": "Free pace, log console speed. HR >180 30 s after the last station -> start 10 s/km slower."
-            },
-            {
-              "phase": "main",
-              "kind": "rest",
-              "metric": "Transition 7 (Roxzone in)",
-              "target": "Walk/jog to the station; press lap the moment you start it.",
-              "load": null
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Station 7: Sandbag lunges 100 m",
-              "target": "Knee to the floor each rep. Press lap the moment you finish.",
-              "load": "30 kg"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "Run 8: 1 km treadmill",
-              "load": null,
-              "distance_m": 1000,
-              "target": "Free pace, log console speed. HR >180 30 s after the last station -> start 10 s/km slower."
-            },
-            {
-              "phase": "main",
-              "kind": "rest",
-              "metric": "Transition 8 (Roxzone in)",
-              "target": "Walk/jog to the station; press lap the moment you start it.",
-              "load": null
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Station 8: Wall balls 100 reps",
-              "target": "Free pace; break before form goes, every rep to 3.0 m. Press lap the moment you finish.",
-              "load": "9 kg"
+              "metric": "Mixed doubles sim: 8 x (1 km run + station)",
+              "target": "Runs 1-2 at HR <=178 (over -> ease off), then race. Lap every run and station. Pain that changes how you move ends it.",
+              "load": "event standard"
             },
             {
               "phase": "cooldown",
               "kind": "run",
-              "metric": "2 km easy",
+              "metric": "10 min easy",
               "target": "walk until HR is under 145, then jog easy",
               "load": null,
-              "distance_m": 2000
+              "duration_s": 600
             }
           ],
-          "purpose": "Measure singles run, Roxzone and station splits at Pro loads for the first time, in the cool.",
-          "why": "No solo Pro baseline exists, and both fades so far (11-14, 11-27) were in heat. These splits set C2's run-vs-station balance and the race pacing. Runs 1-5 are capped so an overcooked start doesn't distort the station splits; the back half is free to show what's left.",
-          "hyrox_focus": "all stations, Roxzone, compromised running"
-        },
-        {
-          "day": "Sunday",
-          "session_type": "run",
-          "title": "Easy Long Run",
-          "zone": "Endurance",
-          "intensity": "easy",
-          "duration_min": 80,
-          "distance_m": 13000,
-          "prescription": "80 min easy in the morning, HR <=145 governs (~13 km).",
-          "steps": [
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "80 min easy",
-              "target": "HR <=145 governs; ~13 km is a guide, not a goal.",
-              "load": null,
-              "duration_s": 4800,
-              "hr_max": 145
-            }
-          ],
-          "purpose": "Aerobic volume on sim-tired legs.",
-          "why": "Sim weeks put the easy long run on Sunday. 80 min, not longer: a full Pro sim the day before is the week's biggest load, and Monday opens C2 week 2.",
-          "hyrox_focus": null
+          "purpose": "Race the doubles sim and log individual run splits.",
+          "why": "Doubles share the stations, so only the runs are an individual measure; the PFT (11-27) faded from a fast start, hence the HR cap on runs 1-2. It does not replace the solo Pro baseline, which still needs a date.",
+          "hyrox_focus": "all stations (shared), compromised running"
         }
       ]
     }
