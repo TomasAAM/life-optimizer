@@ -341,7 +341,7 @@ def render_brief(bundle: BlockContext) -> str:
         "rationale": "2-4 sentences: how this week reflects its phase and any race-week "
         "freshen or post-race recovery. The athlete self-regulates recovery — do not cite "
         "Garmin readiness/HRV/CTL.",
-        "methodology": "3-5 sentences naming the principles applied (polarized easy volume, "
+        "methodology": "3-5 sentences naming the principles applied (pyramidal: mostly easy volume, "
         "threshold to raise LT2, heavy/explosive strength sequenced to protect key running, "
         "gradual load, freshen before a race). Principles only — no invented citations.",
         "sessions": [
@@ -377,7 +377,7 @@ def render_brief(bundle: BlockContext) -> str:
                 ],
                 "purpose": "One sentence on the training purpose.",
                 "why": "Why this session at this dose today, and why not more — tied to a "
-                "principle (e.g. 'threshold raises LT2; only one hard run today to stay polarized').",
+                "principle (e.g. 'threshold raises LT2; only one hard run today to keep the week pyramidal').",
                 "hyrox_focus": "compromised running | sled | wall balls | ... | null",
             }
         ],
@@ -388,7 +388,7 @@ def render_brief(bundle: BlockContext) -> str:
 lactate-anchored {n_weeks}-WEEK TRAINING BLOCK grounded in hybrid/concurrent-training science (the deep \
 evidence base; Hyrox-specific research is still thin). Optimize for HYROX race performance while also \
 developing {cfg.secondary_goal} running; running quality is the largest shared performance lever, while \
-complete strength and station work must keep progressing. Apply the principles: mostly-easy polarized volume, sparing high-quality threshold \
+complete strength and station work must keep progressing. Apply the principles: mostly-easy pyramidal volume, regular high-quality threshold \
 work, heavy/explosive strength for running economy, and gradual load progression. Anchor every run to \
 the measured zones below — never generic %HRmax. Protect the hard, protect the easy, kill the grey zone.
 
@@ -407,20 +407,24 @@ LACTATE-ANCHORED ZONES (shared across the block):
 AVAILABILITY & STRUCTURE (every week):
   {cfg.sessions_per_week} sessions/week: ~{cfg.runs_per_week} runs + ~{cfg.strength_per_week} \
 strength/functional.
-  Full rest day(s): {", ".join(cfg.rest_days) or "none (one active-recovery day instead)"}. Long/endurance run on {cfg.long_run_day}, except
-  Sunday in a simulation week so Saturday can absorb Friday's compromised session.
+  Full rest day(s): {", ".join(cfg.rest_days) or "none (one active-recovery day instead)"}. Long/endurance run on {cfg.long_run_day}; \
+see the SIM AND RACE WEEKS guardrail for the exceptions.
   Gym access: {cfg.gym_access} — program heavy barbell and explosive/plyometric work, not only \
 bodyweight circuits.
   EQUIPMENT: FREE WEIGHTS ONLY — barbell, dumbbell, kettlebell, bodyweight, bands. Do NOT prescribe \
 cable or selectorized machines (lat pulldown, pec deck, leg press, cable rows). The Hyrox stations \
-(ski erg, rower, sleds) are the only permitted exception, since they are the event itself.
+(ski erg, rower, sleds) are the only permitted exception, since they are the event itself; the ski erg, rower \
+and bike (air or upright) may also carry EASY aerobic work (HR <=145).
   Gym frequency: ONE gym visit available EVERY day, but GYM ACCESS IS MORNING-ONLY. Never prescribe
-  an afternoon/evening gym session. A run can happen later at home or outdoors.
+  an afternoon/evening gym session. A run can happen later outdoors.
   A gym trip must be WORTH THE TRIP: if a day includes a gym session, give it a full session \
 (~45-60 min, roughly 5-7 movements), not a 20-minute accessory add-on.
-  Home treadmill: running is always available at home independent of the gym visit. The natural
-  double is therefore GYM in the morning + RUN at home in the afternoon. Prefer splitting a high-km
-  day into two shorter runs (AM/PM) over one oversized run — same km, lower per-session tissue load.
+  NO TREADMILL AT HOME: runs happen outdoors (park or street) or on the gym treadmill inside the
+  same gym visit. The natural double is GYM in the morning + an OUTDOOR run later. Prefer splitting a
+  high-km day into two shorter runs (AM/PM) over one oversized run — same km, lower per-session tissue
+  load. Santiago summer evenings are hot, so HR-governed quality runs go in the morning.
+  GYM LOGISTICS: a Hyrox class starts at 07:00 on Thursdays, so Thursday station work must finish by
+  06:45 and uses no sleds. The Hyrox zone is busy on Fridays: no sims and no sleds on Friday.
   Hyrox stations: {", ".join(HYROX_STATIONS)}.
   Strength/explosive movements: {", ".join(STRENGTH_LIBRARY)}.
 
@@ -448,19 +452,29 @@ GUARDRAILS (apply to EVERY week of the block):
     that transfers to both HYROX and {cfg.secondary_goal} running.
   - Use the full gym: at least one strength session per week includes heavy compound or explosive
     lifts (squat, trap-bar deadlift, hip thrust, jumps) for running economy and sled power.
-  - Put the lower-body explosive primer and full lower-strength session on Tuesday morning. Alternate
-    squat and hinge emphasis; use 5-6 movements over 45-60 min. Follow with an easy run later Tuesday.
-    Wednesday is threshold ONLY, about 24 h after the lower session; never add a gym session. The
-    athlete chose this order (2026-11-09) and his threshold HR showed no cost from it. Wednesday
-    threshold carries this cut rule: "If rep 1 won't settle at <=178 bpm (heavy legs from Tuesday),
-    stop after rep 2."
+  - WEEKLY ORDER (the athlete's agreed template, 2026-11-23, revised 2026-12-14):
+    Monday: threshold in the park, no gym; go/no-go after the warm-up. 1 km reps with 60 s jog at a
+      FIXED 4:10-4:14/km with HR <=176 at the end of each rep. Progress by adding reps (7 -> 8 -> 10
+      x 1 km, then 3 x 3 km), never by making the pace faster; pace re-anchors only from a time trial
+      or a race. Alternate threshold weeks with VO2max-pace reps. Cut rule: two reps in a row ending
+      above 180 bpm -> stop.
+    Tuesday: sleds, then heavy lower (squat or hinge emphasis, 5-6 movements), then 30 min easy bike
+      (HR <=145); easy run later.
+    Wednesday: heavy upper + SkiErg/row/farmers-carry finisher; easy run later.
+    Thursday: wall balls/lunges/burpee broad jumps before 06:45, then free-weight high-rep supersets
+      (12-20 reps, RPE 7); easy run later.
+    Friday: sub-threshold run in the park in the MORNING, no gym: 5-8 km of reps (5 x 1 km building
+      to 4 x 2 km) at HR 165-172, pace guide 4:22-4:32/km, 60 s jog. Cut rule: two reps ending above
+      174 bpm -> stop; over 172 in the first two reps -> 10 s/km slower.
+    Saturday: long run, sim or race. Sunday: easy run or recovery, in the morning.
+    A lighter week keeps ONE quality run.
   - Hit the weekly-km target; easy runs carry the km (strength/stations don't count toward km). Judge
     strength by load + RIR, not HR, and prescribe concrete kg from the loads above.
   - Double sessions are welcome, but a double day = exactly one GYM session + one NO-GYM session (run or
     bodyweight); never schedule two gym sessions in a day.
-  - In a technical/long-finish week: Thursday is low-RPE station technique, Saturday is the second
-    quality exposure, and Sunday is active recovery. In a simulation week: Thursday is easy, Friday is
-    the hard compromised simulation, Saturday is active recovery, and Sunday is an easy long run.
+  - SIM AND RACE WEEKS: the two days before a sim or race are easy (Friday's sub-threshold run becomes
+    an easy run), and the day after is the recovery day. With a Saturday sim, Sunday is an easy run of
+    at most 80 min. With a Sunday sim, the long run is dropped and Monday is the recovery day.
   - In build/peak weeks include >= 1 compromised-running session and >= 1 station/strength-endurance session.
   - Respect the per-week RACE WEEK and POST-RACE notes above where present (freshen the final days before a
     race; open a post-race week with the stated recovery day(s), then train through).

@@ -157,3 +157,22 @@ def test_brief_carries_the_warm_up_ramp_rules() -> None:
     assert "lb PER HAND" in brief
     assert "25, 20, 15, 10, 5, 2.5, 1.25 kg per side" in brief
     assert "do NOT write warm-up sets as steps" in brief
+
+
+def test_brief_carries_the_current_week_and_equipment() -> None:
+    weeks = [_week_context(date(2026, 12, 21), DEFAULT_CONFIG)]
+    brief = " ".join(
+        render_brief(BlockContext(cfg=DEFAULT_CONFIG, weeks=weeks, zones=pd.DataFrame())).split()
+    )
+
+    assert "NO TREADMILL AT HOME" in brief
+    assert "Home treadmill" not in brief
+    assert "Wednesday is threshold ONLY" not in brief
+    assert "Monday: threshold in the park" in brief
+    assert "Progress by adding reps" in brief
+    assert "Friday: sub-threshold run in the park in the MORNING" in brief
+    assert "Thursday station work must finish by 06:45" in brief
+    assert "no sims and no sleds on Friday" in brief
+    assert "bike (air or upright)" in brief
+    assert "With a Sunday sim, the long run is dropped" in brief
+    assert "polarized" not in brief.lower()
