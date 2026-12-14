@@ -1571,213 +1571,18 @@
       ]
     },
     {
-      "rationale": "C2 (Base II) week 1 of 3, a load week of about 67 km built around Pro sim #1 on Saturday 12-19. Upper strength opens the week in the gym and threshold steps to 4:07-4:09 for 7 reps on Wednesday after 12-07 earned the progression; heavy lower and upper days progress from the loads lifted in C1. Thursday and Friday stay easy so the sim measures fitness, and Sunday is the easy long run.",
+      "rationale": "C2 (Base II) week 1 of 3, a load week of about 67 km built around Pro sim #1 on Saturday 12-19. Threshold opens the week in the park, stepping to 4:07-4:09 for 7 reps after 12-07 earned the progression, and upper strength moves to Wednesday; heavy lower and upper days progress from the loads lifted in C1. Thursday and Friday stay easy so the sim measures fitness, and Sunday is the easy long run.",
       "methodology": "Polarized volume with every easy run capped at LT1 (145) and prescribed by time. One threshold session at a fixed pace with a rep-based progression rule. Heavy compound lifts at RPE 7-8 with full rests for running economy and sled power, progressed by load or reps from recorded sets. Pro-load stations, with the benchmark placed after two easy days.",
       "sessions": [
         {
           "day": "Monday",
-          "session_type": "strength",
-          "title": "Upper Strength + Wall Balls/Ergs/Carry (AM) + Easy Run (PM)",
-          "zone": "Endurance",
-          "intensity": "moderate",
-          "duration_min": 120,
-          "distance_m": 7000,
-          "prescription": "AM: OHP 4x5 @ 65 kg; weighted pull-up 5x3 @ +25 kg; DB bench 3x10 @ 75 lb/hand; DB row 3x10/side @ 75 lb; then wall balls 3x20 @ 9 kg fresh (60 s rest); SkiErg 500 m + row 500 m at race pace (3 min between); farmers carry 3x50 m @ 2x32 kg. PM: 45 min easy, HR <=145 governs (~7 km).",
-          "steps": [
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Overhead press 4x5",
-              "target": "RPE 8, 1-2 RIR, 2-3 min rest, fast concentric. If set 1 grinds, do 4x4. All fives clean = 67.5 kg next time. Rest ~60 s after the light warm-up sets and ~2 min before the first working set. Use each warm-up set to rehearse one cue (brace, bar path, depth). Film the last warm-up and one working set from the side every two weeks.",
-              "load": "65 kg",
-              "working_weight": 65,
-              "implement": "barbell",
-              "ramp": "full"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Weighted pull-up 5x3",
-              "target": "RPE 8, full hang, 2-3 min rest. If set 1 is a grind, drop to +22.5 kg",
-              "load": "+25 kg",
-              "working_weight": 25,
-              "implement": "belt",
-              "ramp": "short"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Dumbbell bench press 3x10",
-              "target": "RPE 8, 2 min rest. 75 lb is the gym's heaviest dumbbell, so progress by reps: 3x10 clean = 3x12 next time",
-              "load": "75 lb per hand",
-              "working_weight": 75,
-              "implement": "dumbbell",
-              "ramp": "single"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "One-arm dumbbell row 3x10/side",
-              "target": "RPE 7-8, pause at the top",
-              "load": "75 lb",
-              "working_weight": 75,
-              "implement": "dumbbell",
-              "ramp": "single"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Wall balls 3x20",
-              "target": "Fresh, every rep to 3.0 m, unbroken; 60 s rest. Note the time per set.",
-              "load": "9 kg"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "SkiErg 500 m",
-              "target": "Race pace, RPE 7: even splits, long strong pulls. 3 min rest.",
-              "load": "damper 6-7"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Row 500 m",
-              "target": "Race pace, RPE 7: legs then back. 2 min rest.",
-              "load": "damper 6-7"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Farmers carry 3x50 m",
-              "target": "Tall, fast walk; 60 s rest",
-              "load": "2x32 kg"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "45 min easy (PM)",
-              "target": "HR <=145 governs; ~7 km is a guide, not a goal.",
-              "load": null,
-              "duration_s": 2700,
-              "hr_max": 145
-            }
-          ],
-          "purpose": "Upper strength plus the week's fresh Pro wall-ball exposure and erg/carry touch.",
-          "why": "OHP 65x4 held for 4 sets twice, so it progresses by reps; the pull-up held +22.5 for 5x3 twice. Moved to Monday (Tom\u00e1s, 12-13: gym instead of the park); the Hyrox zone is free Monday, so wall balls and ergs fit. Ergs drop from 1000 m to 500 m so Saturday's erg splits measure fitness, not fatigue.",
-          "hyrox_focus": "wall balls, SkiErg, row, farmers carry"
-        },
-        {
-          "day": "Tuesday",
-          "session_type": "strength",
-          "title": "Squat-Emphasis Lower + Sleds (AM) + Easy Run (PM)",
-          "zone": "Endurance",
-          "intensity": "moderate",
-          "duration_min": 105,
-          "distance_m": 7000,
-          "prescription": "AM (sleds before 06:45, 07:00 class): box jump 3x3; sled push 50 m @ 202 kg + sled pull 50 m @ 153 kg x3 rounds, RPE 7; back squat 4x3 @ 120 kg; trap-bar 2x3 @ 145 kg; hip thrust 3x8 @ 140 kg. Compounds RPE 7-8, never to failure, 2.5-3 min rest. PM: 45 min easy, HR <=145 governs (~7 km).",
-          "steps": [
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Box jump 3x3",
-              "target": "Step down, full reset between reps",
-              "load": "bodyweight"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Sled push 50 m (4x12.5 m), round 1 of 3",
-              "target": "RPE 7, low hips, short fast steps. Done by 06:45 (07:00 class).",
-              "load": "202 kg incl. sled"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Sled pull 50 m, round 1 of 3",
-              "target": "Then 2 min walk before the next round",
-              "load": "153 kg incl. sled"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Sled push 50 m (4x12.5 m), round 2 of 3",
-              "target": "RPE 7, low hips, short fast steps.",
-              "load": "202 kg incl. sled"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Sled pull 50 m, round 2 of 3",
-              "target": "Then 2 min walk before the next round",
-              "load": "153 kg incl. sled"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Sled push 50 m (4x12.5 m), round 3 of 3",
-              "target": "RPE 7, low hips, short fast steps.",
-              "load": "202 kg incl. sled"
-            },
-            {
-              "phase": "main",
-              "kind": "station",
-              "metric": "Sled pull 50 m, round 3 of 3",
-              "target": "Stop the round if hips rise or steps go flat-footed",
-              "load": "153 kg incl. sled"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Back squat 4x3",
-              "target": "RPE 8, 2.5-3 min rest, fast concentric. If set 1 grinds, finish at 115 kg. End the set when a rep looks different; back pain mid-set ends that lift for the day. Rest ~60 s after the light warm-up sets and ~2 min before the first working set. Use each warm-up set to rehearse one cue (brace, bar path, depth). Film the last warm-up and one working set from the side every two weeks.",
-              "load": "120 kg",
-              "working_weight": 120,
-              "implement": "barbell",
-              "ramp": "full"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Trap-bar deadlift 2x3",
-              "target": "RPE 7, secondary lift today, fast concentric, 2.5 min rest",
-              "load": "145 kg",
-              "working_weight": 145,
-              "implement": "trap_bar",
-              "ramp": "short"
-            },
-            {
-              "phase": "main",
-              "kind": "strength",
-              "metric": "Barbell hip thrust 3x8",
-              "target": "RPE 7-8, 1 s squeeze at the top, 2 min rest",
-              "load": "140 kg",
-              "working_weight": 140,
-              "implement": "barbell",
-              "ramp": "single"
-            },
-            {
-              "phase": "main",
-              "kind": "run",
-              "metric": "45 min easy (PM)",
-              "target": "HR <=145 governs; ~7 km is a guide, not a goal.",
-              "load": null,
-              "duration_s": 2700,
-              "hr_max": 145
-            }
-          ],
-          "purpose": "Squat strength and sleds at Pro loads in one trip.",
-          "why": "Squat-emphasis week (12-01 was hinge). 118 kg x3 moved for 4 sets on 11-24, so 120 is the next plate step. Sleds stay at 3 rounds: four days before the sim is enough to recover, and cutting them would lose the week's only fresh sled exposure.",
-          "hyrox_focus": "sled push, sled pull"
-        },
-        {
-          "day": "Wednesday",
           "session_type": "run",
           "title": "Threshold 7x1 km (park)",
           "zone": "Threshold",
           "intensity": "hard",
           "duration_min": 58,
           "distance_m": 12500,
-          "prescription": "15 min warm-up with 4 strides, then the go/no-go check. Heavy legs from Tuesday: if rep 1 won't settle at <=178, stop after rep 2. 7x1 km @ 4:07-4:09/km (never faster than 4:05), 60 s jog between; 2 km cooldown. Cut rule: if two reps in a row end above 180 bpm, stop and cool down. Progression: if the last rep ends at HR <=178, the next threshold session runs 3 s/km faster.",
+          "prescription": "15 min warm-up with 4 strides, then the go/no-go check. 7x1 km @ 4:07-4:09/km (never faster than 4:05), 60 s jog between; 2 km cooldown. Cut rule: if two reps in a row end above 180 bpm, stop and cool down. Progression: if the last rep ends at HR <=178, the next threshold session runs 3 s/km faster.",
           "steps": [
             {
               "phase": "warmup",
@@ -1792,7 +1597,7 @@
               "phase": "warmup",
               "kind": "run",
               "metric": "5 min easy + 4x20 s strides",
-              "target": "4x20 s relaxed-fast strides, easy jog between. Heavy legs from Tuesday: if rep 1 won't settle at <=178, stop after rep 2.",
+              "target": "4x20 s relaxed-fast strides, easy jog between.",
               "load": null,
               "duration_s": 300
             },
@@ -1926,6 +1731,201 @@
           "purpose": "Raise LT2 pace, the biggest lever on the 8 km of running.",
           "why": "12-07's 5x1 km ended at 177 bpm, which earned the 3 s/km step; 7 reps test whether 4:07-4:09 holds over the full load-week dose. Moved to Wednesday (Tom\u00e1s, 12-13), ~24 h after Tuesday's lower session, the order that showed no clear HR cost in October (n=2). 72 h before the sim. Not more than 7 km at threshold: past ~30 min the reps drift above 180.",
           "hyrox_focus": "running"
+        },
+        {
+          "day": "Tuesday",
+          "session_type": "strength",
+          "title": "Squat-Emphasis Lower + Sleds (AM) + Easy Run (PM)",
+          "zone": "Endurance",
+          "intensity": "moderate",
+          "duration_min": 105,
+          "distance_m": 7000,
+          "prescription": "AM (sleds before 06:45, 07:00 class): box jump 3x3; sled push 50 m @ 202 kg + sled pull 50 m @ 153 kg x3 rounds, RPE 7; back squat 4x3 @ 120 kg; trap-bar 2x3 @ 145 kg; hip thrust 3x8 @ 140 kg. Compounds RPE 7-8, never to failure, 2.5-3 min rest. PM: 45 min easy, HR <=145 governs (~7 km).",
+          "steps": [
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Box jump 3x3",
+              "target": "Step down, full reset between reps",
+              "load": "bodyweight"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled push 50 m (4x12.5 m), round 1 of 3",
+              "target": "RPE 7, low hips, short fast steps. Done by 06:45 (07:00 class).",
+              "load": "202 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled pull 50 m, round 1 of 3",
+              "target": "Then 2 min walk before the next round",
+              "load": "153 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled push 50 m (4x12.5 m), round 2 of 3",
+              "target": "RPE 7, low hips, short fast steps.",
+              "load": "202 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled pull 50 m, round 2 of 3",
+              "target": "Then 2 min walk before the next round",
+              "load": "153 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled push 50 m (4x12.5 m), round 3 of 3",
+              "target": "RPE 7, low hips, short fast steps.",
+              "load": "202 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Sled pull 50 m, round 3 of 3",
+              "target": "Stop the round if hips rise or steps go flat-footed",
+              "load": "153 kg incl. sled"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Back squat 4x3",
+              "target": "RPE 8, 2.5-3 min rest, fast concentric. If set 1 grinds, finish at 115 kg. End the set when a rep looks different; back pain mid-set ends that lift for the day. Rest ~60 s after the light warm-up sets and ~2 min before the first working set. Use each warm-up set to rehearse one cue (brace, bar path, depth). Film the last warm-up and one working set from the side every two weeks.",
+              "load": "120 kg",
+              "working_weight": 120,
+              "implement": "barbell",
+              "ramp": "full"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Trap-bar deadlift 2x3",
+              "target": "RPE 7, secondary lift today, fast concentric, 2.5 min rest",
+              "load": "145 kg",
+              "working_weight": 145,
+              "implement": "trap_bar",
+              "ramp": "short"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Barbell hip thrust 3x8",
+              "target": "RPE 7-8, 1 s squeeze at the top, 2 min rest",
+              "load": "140 kg",
+              "working_weight": 140,
+              "implement": "barbell",
+              "ramp": "single"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "45 min easy (PM)",
+              "target": "HR <=145 governs; ~7 km is a guide, not a goal.",
+              "load": null,
+              "duration_s": 2700,
+              "hr_max": 145
+            }
+          ],
+          "purpose": "Squat strength and sleds at Pro loads in one trip.",
+          "why": "Squat-emphasis week (12-01 was hinge). 118 kg x3 moved for 4 sets on 11-24, so 120 is the next plate step. Sleds stay at 3 rounds: four days before the sim is enough to recover, and cutting them would lose the week's only fresh sled exposure.",
+          "hyrox_focus": "sled push, sled pull"
+        },
+        {
+          "day": "Wednesday",
+          "session_type": "strength",
+          "title": "Upper Strength + Wall Balls/Ergs/Carry (AM) + Easy Run (PM)",
+          "zone": "Endurance",
+          "intensity": "moderate",
+          "duration_min": 120,
+          "distance_m": 7000,
+          "prescription": "AM: OHP 4x5 @ 65 kg; weighted pull-up 5x3 @ +25 kg; DB bench 3x10 @ 75 lb/hand; DB row 3x10/side @ 75 lb; then wall balls 3x20 @ 9 kg fresh (60 s rest); SkiErg 500 m + row 500 m at race pace (3 min between); farmers carry 3x50 m @ 2x32 kg. PM: 45 min easy, HR <=145 governs (~7 km).",
+          "steps": [
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Overhead press 4x5",
+              "target": "RPE 8, 1-2 RIR, 2-3 min rest, fast concentric. If set 1 grinds, do 4x4. All fives clean = 67.5 kg next time. Rest ~60 s after the light warm-up sets and ~2 min before the first working set. Use each warm-up set to rehearse one cue (brace, bar path, depth). Film the last warm-up and one working set from the side every two weeks.",
+              "load": "65 kg",
+              "working_weight": 65,
+              "implement": "barbell",
+              "ramp": "full"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Weighted pull-up 5x3",
+              "target": "RPE 8, full hang, 2-3 min rest. If set 1 is a grind, drop to +22.5 kg",
+              "load": "+25 kg",
+              "working_weight": 25,
+              "implement": "belt",
+              "ramp": "short"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "Dumbbell bench press 3x10",
+              "target": "RPE 8, 2 min rest. 75 lb is the gym's heaviest dumbbell, so progress by reps: 3x10 clean = 3x12 next time",
+              "load": "75 lb per hand",
+              "working_weight": 75,
+              "implement": "dumbbell",
+              "ramp": "single"
+            },
+            {
+              "phase": "main",
+              "kind": "strength",
+              "metric": "One-arm dumbbell row 3x10/side",
+              "target": "RPE 7-8, pause at the top",
+              "load": "75 lb",
+              "working_weight": 75,
+              "implement": "dumbbell",
+              "ramp": "single"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Wall balls 3x20",
+              "target": "Fresh, every rep to 3.0 m, unbroken; 60 s rest. Note the time per set.",
+              "load": "9 kg"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "SkiErg 500 m",
+              "target": "Race pace, RPE 7: even splits, long strong pulls. 3 min rest.",
+              "load": "damper 6-7"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Row 500 m",
+              "target": "Race pace, RPE 7: legs then back. 2 min rest.",
+              "load": "damper 6-7"
+            },
+            {
+              "phase": "main",
+              "kind": "station",
+              "metric": "Farmers carry 3x50 m",
+              "target": "Tall, fast walk; 60 s rest",
+              "load": "2x32 kg"
+            },
+            {
+              "phase": "main",
+              "kind": "run",
+              "metric": "45 min easy (PM)",
+              "target": "HR <=145 governs; ~7 km is a guide, not a goal.",
+              "load": null,
+              "duration_s": 2700,
+              "hr_max": 145
+            }
+          ],
+          "purpose": "Upper strength plus the week's fresh Pro wall-ball exposure and erg/carry touch.",
+          "why": "OHP 65x4 held for 4 sets twice, so it progresses by reps; the pull-up held +22.5 for 5x3 twice. Back on Wednesday (Tom\u00e1s, 12-14: skipped the gym and ran threshold Monday, the original order); Wednesday has no Hyrox-zone limits, so wall balls and ergs fit. Ergs drop from 1000 m to 500 m so Saturday's erg splits measure fitness, not fatigue.",
+          "hyrox_focus": "wall balls, SkiErg, row, farmers carry"
         },
         {
           "day": "Thursday",
