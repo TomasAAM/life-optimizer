@@ -116,6 +116,14 @@ CONFIG_LIFT_CATEGORIES: dict[str, str] = {
     "overhead_press": "SHOULDER_PRESS",
 }
 
+# Garmin files some machine and accessory movements under the same category as
+# the barbell lift: a leg press is recorded as SQUAT/LEG_PRESS. Its plate load is
+# not a squat load, and letting it into the squat check would report the squat
+# config as stale and push a heavier squat into the next block.
+CONFIG_LIFT_EXCLUDED_EXERCISES: dict[str, frozenset[str]] = {
+    "back_squat": frozenset({"LEG_PRESS"}),
+}
+
 # Below this the config constant and the measured load agree closely enough
 # that flagging the gap would be noise. Matches the tolerance
 # :mod:`dashboard.body_tab` applies to bodyweight.
@@ -610,7 +618,10 @@ def load_checks(sets: pd.DataFrame, today: date) -> list[LoadCheck]:
         if config_kg is None:
             continue
 
-        matches = window[window["category"] == category]
+        excluded = CONFIG_LIFT_EXCLUDED_EXERCISES.get(lift, frozenset())
+        matches = window[
+            (window["category"] == category) & ~window["exercise_name"].isin(excluded)
+        ]
         measured_kg = measured_lift = measured_on = None
         if not matches.empty:
             best = matches.loc[matches["weight_kg"].idxmax()]

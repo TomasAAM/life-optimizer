@@ -286,6 +286,19 @@ class TestLoadChecks:
         checks = {c.lift: c for c in sm.load_checks(sm.prepare_sets(raw, activities), _TODAY)}
         assert not checks["back_squat"].is_stale
 
+    def test_a_leg_press_never_counts_as_a_squat_load(
+        self, activities: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
+    ) -> None:
+        """Garmin files the leg press under SQUAT; its plate load is not a squat."""
+        monkeypatch.setitem(config.ATHLETE_LOADS, "back_squat", "100 kg for sets of 5")
+        raw = _sets([
+            {"activity_id": 3, "set_index": 0, "weight_kg": 100.0},
+            {"activity_id": 3, "set_index": 2, "exercise_name": "LEG_PRESS", "weight_kg": 121.5},
+        ])
+        checks = {c.lift: c for c in sm.load_checks(sm.prepare_sets(raw, activities), _TODAY)}
+        assert checks["back_squat"].measured_kg == 100.0
+        assert not checks["back_squat"].is_stale
+
     def test_a_guessed_set_never_settles_a_load_check(
         self, activities: pd.DataFrame
     ) -> None:
