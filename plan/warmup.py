@@ -9,7 +9,9 @@ The working weight can usually be stacked several ways (115 kg on a 20 kg bar is
 sit closest to the scheme's target fractions, preferring fewer plates on a tie.
 
 Barbell and trap-bar loads are totals in kg with plates in pairs. A dip belt
-carries one stack of kg plates and its load is the weight added to bodyweight.
+carries one stack of kg plates and its load is the weight added to bodyweight. A
+plate-loaded machine (leg press) counts only the plates, in pairs: the sled's own
+weight differs by machine and is never part of the prescription.
 Dumbbells in this gym are in pounds, step by ``DUMBBELL_STEP_LB`` and stop at
 ``DUMBBELL_MAX_LB``.
 """
@@ -29,7 +31,7 @@ from plan.config import (
     RampStep,
 )
 
-Implement = Literal["barbell", "trap_bar", "dumbbell", "belt"]
+Implement = Literal["barbell", "trap_bar", "dumbbell", "belt", "plate_machine"]
 RampKind = Literal["full", "short", "single"]
 
 # Plate arithmetic runs in quarter-kilograms so 1.25 kg plates stay exact integers.
@@ -49,12 +51,12 @@ class RampSet:
     ----------
     load : float
         Load for the set: total kg on a bar, kg added on a belt (0 is bodyweight),
-        or lb per dumbbell.
+        kg of plates on a machine (0 is the empty sled), or lb per dumbbell.
     reps : str
         Reps for the set, e.g. ``"5"`` or ``"1-2"``.
     added : tuple of float
-        Plates (kg) to add before this set: per side on a bar, onto the belt for a
-        belt. Empty for the bare implement and for dumbbells.
+        Plates (kg) to add before this set: per side on a bar or machine, onto the
+        belt for a belt. Empty for the bare implement and for dumbbells.
     """
 
     load: float
@@ -68,7 +70,7 @@ class WarmupRamp:
 
     Parameters
     ----------
-    implement : {"barbell", "trap_bar", "dumbbell", "belt"}
+    implement : {"barbell", "trap_bar", "dumbbell", "belt", "plate_machine"}
         What is being loaded.
     working : float
         The working weight, in the implement's unit.
@@ -95,9 +97,10 @@ def implement_weight_kg(implement: Implement) -> float:
 
     Parameters
     ----------
-    implement : {"barbell", "trap_bar", "belt"}
+    implement : {"barbell", "trap_bar", "belt", "plate_machine"}
         A plate-loaded implement. A belt counts as 0 because its load is the
-        weight added to bodyweight.
+        weight added to bodyweight, and a plate machine counts as 0 because its
+        load is the plates alone.
 
     Returns
     -------
@@ -118,7 +121,7 @@ def implement_weight_kg(implement: Implement) -> float:
         return BARBELL_KG
     if implement == "trap_bar":
         return TRAP_BAR_KG
-    if implement == "belt":
+    if implement in ("belt", "plate_machine"):
         return 0.0
     raise ValueError(f"{implement} is not plate-loaded.")
 
@@ -152,8 +155,9 @@ def is_loadable(working: float, implement: Implement) -> bool:
     Parameters
     ----------
     working : float
-        Working weight: total kg on a bar, kg added on a belt, lb per dumbbell.
-    implement : {"barbell", "trap_bar", "dumbbell", "belt"}
+        Working weight: total kg on a bar, kg added on a belt, kg of plates on a
+        machine, lb per dumbbell.
+    implement : {"barbell", "trap_bar", "dumbbell", "belt", "plate_machine"}
         What is being loaded.
 
     Returns
@@ -255,8 +259,9 @@ def build_ramp(working: float, implement: Implement, kind: RampKind) -> WarmupRa
     Parameters
     ----------
     working : float
-        Working weight: total kg on a bar, kg added on a belt, lb per dumbbell.
-    implement : {"barbell", "trap_bar", "dumbbell", "belt"}
+        Working weight: total kg on a bar, kg added on a belt, kg of plates on a
+        machine, lb per dumbbell.
+    implement : {"barbell", "trap_bar", "dumbbell", "belt", "plate_machine"}
         What is being loaded.
     kind : {"full", "short", "single"}
         Ramp scheme from ``RAMP_SCHEMES``.
@@ -321,19 +326,27 @@ def format_ramp(ramp: WarmupRamp) -> tuple[str, str | None]:
     if not ramp.sets:
         return "", None
     belt = ramp.implement == "belt"
+    machine = ramp.implement == "plate_machine"
 
     def load(value: float) -> str:
         if belt:
             return "BW" if value == 0 else f"+{_num(value)}"
+        if machine and value == 0:
+            return "sled"
         return _num(value)
 
     sets = " · ".join(f"{load(s.load)}×{s.reps}" for s in ramp.sets)
-    suffix = " lb per hand" if ramp.implement == "dumbbell" else " kg"
+    if ramp.implement == "dumbbell":
+        suffix = " lb per hand"
+    elif machine:
+        suffix = " kg of plates"
+    else:
+        suffix = " kg"
     line = f"Ramp-up: {sets} → {load(ramp.working)}{suffix}"
     if ramp.implement == "dumbbell":
         return line, None
 
-    empty_label = "BW" if belt else "bar"
+    empty_label = "BW" if belt else "sled" if machine else "bar"
     groups = [_plates(s.added) if s.added else empty_label for s in ramp.sets]
     where = "Add to belt" if belt else "Add per side"
     plate_line = f"{where}: {' · '.join(groups)} · then {_plates(ramp.final_added)}"

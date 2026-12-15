@@ -165,6 +165,8 @@ STRENGTH_LIBRARY: tuple[str, ...] = (
     "back_squat",
     "trap_bar_deadlift",
     "hip_thrust",
+    "leg_press",
+    "bulgarian_split_squat",
     "walking_lunge",
     "box_jump",
     "hurdle_hop",
@@ -194,16 +196,24 @@ HYROX_STANDARDS: dict[str, str] = {
 # loads are read against this. The Body tab flags drift from the measured trend.
 ATHLETE_BODYWEIGHT_KG = 83.2
 
-# Known athlete capacities, from settled Garmin sets as of 2026-12-14 (the Strength
+# Known athlete capacities, from settled Garmin sets as of 2026-12-15 (the Strength
 # tab's load check compares these with what was lifted). Each value leads with the
-# heaviest load the evidence supports, so the load check stays meaningful. Prescribe
-# from these and progress whenever a top set leaves >2 reps in reserve; where the
-# log already shows that headroom (squat, hip thrust), the next block progresses.
+# heaviest load the evidence supports, so the load check stays meaningful. A logged
+# load is what moved, not what moved well: the squat's 118 kg was lifted with a
+# technique the athlete never learned, so the squat restarts in the technique tier
+# (2026-12-15). Progress only under STRENGTH_TEMPLATE's conditions, and check
+# REVIEW_TRIGGERS before any increase.
 ATHLETE_LOADS: dict[str, str] = {
-    "back_squat": "118 kg for 4 sets of 3 (2026-11-24)",
+    "back_squat": "118 kg for 4 sets of 3 (2026-11-24), moved with poor, never-learned "
+    "technique; on 2026-12-15 the athlete stopped at the empty bar to protect his knee. "
+    "TECHNIQUE TIER: restart at 60 kg for 3x6 and earn load back by video",
     "trap_bar_deadlift": "155 kg for a top triple with back-off triples at 145 kg (2026-12-01), "
-    "a 160 kg single (2026-10-27)",
-    "hip_thrust": "139 kg for 3 sets of 8 (2026-11-24, as logged)",
+    "a 160 kg single (2026-10-27), 145 kg x3 x2 (2026-12-15). TECHNIQUE TIER from 2026-12-22: "
+    "~110 kg for 3x6-8 at 3-4 RIR",
+    "hip_thrust": "139 kg for 3 sets of 8 (2026-11-24 and 2026-12-15, as logged; unchanged "
+    "since 2026-11-03). HEAVY TIER",
+    "leg_press": "121.5 kg of plates for 4x3, pain-free (2026-12-15; plates only, the sled "
+    "is not counted). HEAVY TIER: start at 110 kg for 4x6",
     "weighted_step_up": "20 kg per hand",
     "wall_balls": "9 kg, ~20 unbroken (build to 25+)",
     "sandbag_lunges": "30 kg comfortable",
@@ -213,17 +223,43 @@ ATHLETE_LOADS: dict[str, str] = {
     "heaviest dumbbell, so progress by reps",
 }
 
-# Evidence-based heavy-strength template for running economy (Blagrove 2018;
-# Llanos-Lagos 2024): heavy, low-rep, full rest, explosive intent, ~1-2 reps in
-# reserve — never to failure. HR and Garmin training-load UNDER-READ lifting, so
-# judge effort by load + RIR, not heart rate. Progress the weight whenever a top
-# set leaves more than ~2 reps in reserve (that is the fix for "it felt easy").
+# Two-tier lower-body strength (2026-12-15, after the squat stopped at the empty bar).
+# Running economy improves with heavy loads (>=80% 1RM; Llanos-Lagos 2024 MA), and a
+# machine carries that load as well as a free weight for strength and hypertrophy
+# (Haugen 2023 MA), so the heavy dose moves to the leg press and hip thrust while
+# the free-weight squat and trap bar are relearned at loads the athlete controls
+# (convention: no review tests technique-first progression). Reps-in-reserve
+# autoregulation matches percentage plans for 1RM (Hickmott 2022 MA). Lighter weeks
+# cut sets, not load (Bell 2023, Delphi consensus of strength coaches). Load is
+# never capped: limits are raised as review questions (REVIEW_TRIGGERS), because
+# the athlete can improve.
 STRENGTH_TEMPLATE = (
-    "Heavy compound lifts 3-5 sets x 3-5 reps @ RPE 8 (~1-2 RIR, never to failure), "
-    "2-3 min full rest, concentric as fast as possible. Judge by load + RIR, NOT HR. "
-    "Progress load when a top set leaves >2 reps in reserve. Plyometrics (jumps/hops) "
-    "3-5 x 3-5 with full recovery, ONLY on easy-run days. Warm-up ramps are computed "
-    "from the working weight (see WARM-UP RAMPS); reps fall as the load rises."
+    "TWO TIERS for lower body. TECHNIQUE TIER (back squat, trap-bar deadlift): 3 sets x 6-8, "
+    "3 s lowering, 3-4 RIR, the first lift of the session while fresh; film one set from the "
+    "side. HEAVY TIER (leg press, hip thrust): 4 sets x 5-8 @ ~2 RIR, never to failure, 2-3 min "
+    "rest. SINGLE-LEG (Bulgarian split squat or weighted step-up): 3 x 8 per leg. Upper-body "
+    "compounds stay 3-5 sets x 3-5 reps @ RPE 8 (~1-2 RIR). DOUBLE PROGRESSION: hold the load and "
+    "add reps across the range; raise the load by ONE step (+2.5 kg free weight, +5 kg machine, "
+    "+5 lb dumbbell) and return to the bottom of the range only when ALL of these hold: every "
+    "set reached the top of the range at the target RIR, no pain, and (technique tier) the video "
+    "matches the warm-up sets. At most one load step per lift every 2 weeks, and none in a "
+    "lighter, sim or race week. LIGHTER WEEK: same loads, half the sets. PAIN RULE: knee or back "
+    "pain during a rep ends that lift for the day; switch to the leg press. Judge by load + RIR "
+    "+ technique, NOT HR. Plyometrics (jumps/hops) 3-5 x 3-5 with full recovery, ONLY on "
+    "easy-run days. Warm-up ramps are computed from the working weight (see WARM-UP RAMPS)."
+)
+
+# Conditions that stop a load increase and turn it into a question at the weekly
+# review (2026-12-15). They replace hard ceilings on purpose: the athlete asked to
+# be questioned, not capped. The elite reference is the 2025 HYROX Elite 15 survey
+# (median 3RM, men: squat 132 kg, deadlift 165 kg at 82 kg bodyweight; self-reported).
+REVIEW_TRIGGERS: tuple[str, ...] = (
+    "a lift has not progressed in 3 or more sessions",
+    "a set took much longer than usual for its reps (grinding)",
+    "the athlete reported pain or poor technique on the lift",
+    "a lift is at or past the HYROX Elite 15 median (3RM squat 132 kg, deadlift 165 kg): "
+    "ask whether more strength is still the limiter, or running is",
+    "planned and executed sessions have diverged for 2 weeks in a row",
 )
 
 # Gym equipment, confirmed by the athlete on 2026-11-09. Plate sizes are what can

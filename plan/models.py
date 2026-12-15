@@ -95,12 +95,13 @@ class Step(BaseModel):
     working_weight: Optional[float] = Field(
         default=None, gt=0,
         description="Working weight of a strength step: total kg on a barbell or trap "
-        "bar, kg added on a dip belt, lb per dumbbell. Requires implement.",
+        "bar, kg added on a dip belt, kg of plates on a plate-loaded machine (sled not "
+        "counted), lb per dumbbell. Requires implement.",
     )
     implement: Optional[Implement] = Field(
         default=None,
-        description="What working_weight loads: barbell, trap_bar, belt (kg) or "
-        "dumbbell (lb). Requires working_weight.",
+        description="What working_weight loads: barbell, trap_bar, belt, "
+        "plate_machine (kg) or dumbbell (lb). Requires working_weight.",
     )
     ramp: Optional[RampKind] = Field(
         default=None,

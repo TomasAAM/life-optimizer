@@ -34,6 +34,7 @@ _PLATE_CASES = (
     [("barbell", w) for w in _BAR_LOADS]
     + [("trap_bar", w) for w in _BAR_LOADS]
     + [("belt", w) for w in (5, 10, 17.5, 22.5, 30)]
+    + [("plate_machine", w) for w in (60, 110, 122.5, 160, 200)]
 )
 
 
@@ -69,6 +70,18 @@ def test_belt_ramp_reads_as_added_weight() -> None:
     assert plate_line == "Add to belt: +10 · +5 · then +2.5"
 
 
+def test_leg_press_ramp_counts_only_the_plates() -> None:
+    """The sled's own weight differs by machine, so it is never in the load."""
+    ramp = build_ramp(120, "plate_machine", "full")
+    ramp_line, plate_line = format_ramp(ramp)
+
+    assert implement_weight_kg("plate_machine") == 0
+    assert ramp.sets[0].load == 0
+    assert ramp_line.startswith("Ramp-up: sled×8-10 · ")
+    assert ramp_line.endswith("→ 120 kg of plates")
+    assert plate_line.startswith("Add per side: sled · ")
+
+
 def test_dumbbell_ramp_is_in_pounds_with_no_plate_line() -> None:
     ramp = build_ramp(75, "dumbbell", "short")
     ramp_line, plate_line = format_ramp(ramp)
@@ -86,7 +99,10 @@ def test_short_and_single_ramps_skip_the_empty_bar() -> None:
 
 @pytest.mark.parametrize(
     ("working", "implement"),
-    [(139, "barbell"), (21.1, "belt"), (77, "dumbbell"), (80, "dumbbell"), (10, "barbell")],
+    [
+        (139, "barbell"), (21.1, "belt"), (77, "dumbbell"), (80, "dumbbell"), (10, "barbell"),
+        (121.5, "plate_machine"),
+    ],
 )
 def test_unloadable_weights_are_rejected(working: float, implement: str) -> None:
     assert not is_loadable(working, implement)

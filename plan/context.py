@@ -39,6 +39,7 @@ from plan.config import (
     HYROX_DIVISION,
     HYROX_STANDARDS,
     HYROX_STATIONS,
+    REVIEW_TRIGGERS,
     STRENGTH_LIBRARY,
     STRENGTH_TEMPLATE,
     TRAP_BAR_KG,
@@ -411,9 +412,10 @@ strength/functional.
 see the SIM AND RACE WEEKS guardrail for the exceptions.
   Gym access: {cfg.gym_access} — program heavy barbell and explosive/plyometric work, not only \
 bodyweight circuits.
-  EQUIPMENT: FREE WEIGHTS ONLY — barbell, dumbbell, kettlebell, bodyweight, bands. Do NOT prescribe \
-cable or selectorized machines (lat pulldown, pec deck, leg press, cable rows). The Hyrox stations \
-(ski erg, rower, sleds) are the only permitted exception, since they are the event itself; the ski erg, rower \
+  EQUIPMENT: FREE WEIGHTS + PLATE-LOADED MACHINES — barbell, dumbbell, kettlebell, bodyweight, bands, \
+and plate-loaded machines such as the leg press (load = kg of plates, sled not counted). Do NOT prescribe \
+cable or selectorized machines (lat pulldown, pec deck, cable rows): their stacks carry no comparable kg. The \
+Hyrox stations (ski erg, rower, sleds) are also permitted, since they are the event itself; the ski erg, rower \
 and bike (air or upright) may also carry EASY aerobic work (HR <=145).
   Gym frequency: ONE gym visit available EVERY day, but GYM ACCESS IS MORNING-ONLY. Never prescribe
   an afternoon/evening gym session. A run can happen later outdoors.
@@ -433,9 +435,13 @@ LOADS ({HYROX_DIVISION}) — prescribe station work AT these competition standar
   Athlete bodyweight: {ATHLETE_BODYWEIGHT_KG:.0f} kg — read the loads below as relative strength.
   Known athlete capacity: {"; ".join(f"{k} {v}" for k, v in ATHLETE_LOADS.items())}.
   STRENGTH STRUCTURE (evidence-based): {STRENGTH_TEMPLATE}
+  REVIEW TRIGGERS (no load is ever capped; these turn an increase into a question): do NOT raise the
+  load of a lift when any of these holds; keep the load and write the question for the athlete in the
+  session's `why` instead: {"; ".join(REVIEW_TRIGGERS)}.
   WARM-UP RAMPS: every barbell, trap-bar, weighted pull-up/dip and dumbbell strength step carries
   `working_weight` + `implement` (barbell / trap_bar = total kg incl. the {BARBELL_KG:g} / {TRAP_BAR_KG:g} kg bar;
-  belt = kg ADDED to bodyweight; dumbbell = lb PER HAND, a multiple of {DUMBBELL_STEP_LB:g} lb and at most
+  belt = kg ADDED to bodyweight; plate_machine = kg of PLATES on a plate-loaded machine such as the leg
+  press, two equal sides, the sled NOT counted; dumbbell = lb PER HAND, a multiple of {DUMBBELL_STEP_LB:g} lb and at most
   {DUMBBELL_MAX_LB:g} lb (the heaviest dumbbell; past it, progress by reps or tempo), since this gym's
   dumbbells are in pounds: convert the kg capacities above and write the `load` text in lb too). The working
   weight must be buildable from plates of {", ".join(f"{p:g}" for p in GYM_PLATES_KG)} kg per side, or
@@ -450,16 +456,18 @@ GUARDRAILS (apply to EVERY week of the block):
     session may follow threshold by ~24 h when it is morning-only, submaximal, and athlete feedback supports it.
   - Give HYROX race performance priority while preserving threshold, long-run, and economy development
     that transfers to both HYROX and {cfg.secondary_goal} running.
-  - Use the full gym: at least one strength session per week includes heavy compound or explosive
-    lifts (squat, trap-bar deadlift, hip thrust, jumps) for running economy and sled power.
+  - Use the full gym: at least one strength session per week includes HEAVY-TIER work (leg press,
+    hip thrust) and explosive lifts (jumps) for running economy and sled power; the back squat and
+    trap-bar deadlift are TECHNIQUE-TIER lifts (see STRENGTH STRUCTURE) until the athlete says otherwise.
   - WEEKLY ORDER (the athlete's agreed template, 2026-11-23, revised 2026-12-14):
     Monday: threshold in the park, no gym; go/no-go after the warm-up. 1 km reps with 60 s jog at a
       FIXED 4:10-4:14/km with HR <=176 at the end of each rep. Progress by adding reps (7 -> 8 -> 10
       x 1 km, then 3 x 3 km), never by making the pace faster; pace re-anchors only from a time trial
       or a race. Alternate threshold weeks with VO2max-pace reps. Cut rule: two reps in a row ending
       above 180 bpm -> stop.
-    Tuesday: sleds, then heavy lower (squat or hinge emphasis, 5-6 movements), then 30 min easy bike
-      (HR <=145); easy run later.
+    Tuesday: sleds, then lower body in this order (5-6 movements): ONE technique-tier lift first
+      (back squat or trap-bar deadlift, alternating weeks), then heavy-tier leg press and hip thrust,
+      then single-leg work; then 30 min easy bike (HR <=145); easy run later.
     Wednesday: heavy upper + SkiErg/row/farmers-carry finisher; easy run later.
     Thursday: wall balls/lunges/burpee broad jumps before 06:45, then free-weight high-rep supersets
       (12-20 reps, RPE 7); easy run later.

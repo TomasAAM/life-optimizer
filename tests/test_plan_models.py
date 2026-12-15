@@ -137,7 +137,12 @@ def test_step_accepts_a_ramped_lift_and_old_steps_still_validate() -> None:
         "kind": "strength", "metric": "DB bench 3x8", "load": "2x75 lb",
         "working_weight": 75, "implement": "dumbbell", "ramp": "short",
     })
+    leg_press = Step.model_validate({
+        "kind": "strength", "metric": "Leg press 4x6", "load": "110 kg of plates",
+        "working_weight": 110, "implement": "plate_machine", "ramp": "short",
+    })
     legacy = Step.model_validate({"kind": "strength", "metric": "Hip thrust 3x8", "load": "139 kg"})
 
     assert squat.ramp == "full" and bench.implement == "dumbbell"
+    assert leg_press.implement == "plate_machine"
     assert legacy.working_weight is None and legacy.ramp is None

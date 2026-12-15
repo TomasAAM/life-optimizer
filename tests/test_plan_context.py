@@ -176,3 +176,32 @@ def test_brief_carries_the_current_week_and_equipment() -> None:
     assert "bike (air or upright)" in brief
     assert "With a Sunday sim, the long run is dropped" in brief
     assert "polarized" not in brief.lower()
+
+
+def test_brief_carries_the_two_strength_tiers_and_review_triggers() -> None:
+    weeks = [_week_context(date(2026, 12, 21), DEFAULT_CONFIG)]
+    brief = " ".join(
+        render_brief(BlockContext(cfg=DEFAULT_CONFIG, weeks=weeks, zones=pd.DataFrame())).split()
+    )
+
+    assert "TECHNIQUE TIER (back squat, trap-bar deadlift)" in brief
+    assert "HEAVY TIER (leg press, hip thrust)" in brief
+    assert "DOUBLE PROGRESSION" in brief
+    assert "At most one load step per lift every 2 weeks" in brief
+    assert "REVIEW TRIGGERS" in brief
+    assert "a lift has not progressed in 3 or more sessions" in brief
+    assert "write the question for the athlete in the session's `why`" in brief
+    assert "Progress load when a top set leaves >2 reps in reserve" not in brief
+
+
+def test_brief_allows_plate_loaded_machines_but_not_cables() -> None:
+    weeks = [_week_context(date(2026, 12, 21), DEFAULT_CONFIG)]
+    brief = " ".join(
+        render_brief(BlockContext(cfg=DEFAULT_CONFIG, weeks=weeks, zones=pd.DataFrame())).split()
+    )
+
+    assert "FREE WEIGHTS + PLATE-LOADED MACHINES" in brief
+    assert "plate_machine = kg of PLATES" in brief
+    assert "Do NOT prescribe cable or selectorized machines (lat pulldown, pec deck, cable rows)" in brief
+    assert "FREE WEIGHTS ONLY" not in brief
+    assert "leg_press" in brief

@@ -134,6 +134,50 @@ kg on 2026-11-09).
 - **Convention** — falling reps, plate-only steps, and using warm-up sets for technique practice.
 - *Trade-off:* a full ramp adds ~6-8 min to the first lift, which the 45-60 min session absorbs.
 
+### 11. Two-tier lower body and review triggers instead of caps (2026-12-15)
+On 2026-12-15 the athlete stopped the prescribed back squat (4x3 @ 120 kg) after the empty bar: he
+can move the logged loads, but only with a technique he never learned, and the knee warned him off.
+The squat had sat at 110-118 kg for three months with long, grinding sets (79 s for a triple on
+11-24). The old rule ("add load when a top set leaves >2 reps in reserve") read a logged load as
+capacity and had no technique check, so it would have kept climbing. Since then:
+- **Technique tier** (back squat, trap-bar deadlift): 3x6-8, 3 s lowering, 3-4 RIR, filmed.
+  **Heavy tier** (leg press, hip thrust): 4x5-8 at ~2 RIR. **Single-leg:** 3x8 per leg.
+- **Double progression:** load rises one step only when every set hits the top of the range at the
+  target RIR, nothing hurt, and (technique tier) the video matches the warm-up; at most one step per
+  lift every two weeks, none in lighter, sim or race weeks. Pain during a rep ends that lift.
+- **No load ceilings.** The athlete asked to be questioned, not capped. `REVIEW_TRIGGERS` in
+  `plan/config.py` (stall for 3+ sessions, grinding sets, reported pain or poor form, a lift at the
+  Elite 15 median, plan/execution diverging for 2 weeks) stop the increase and turn it into a
+  question at the weekly review.
+
+Evidence, graded:
+- **Systematic review / meta-analysis** — running economy improves with high-load training (>=80%
+  1RM) and with combined methods, not with submaximal loads (Llanos-Lagos et al. 2024, middle- and
+  long-distance runners). The load matters; no review says it must come from a back squat.
+  https://repository.essex.ac.uk/37272/
+- **Systematic review / meta-analysis** — 13 studies, adults 18-60, >=6 weeks: free-weight and
+  machine training gave no overall difference in strength or hypertrophy, and gains were specific to
+  the trained mode (Haugen et al. 2023). Outcomes were strength, hypertrophy and jumps, not running.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC10426227/
+- **Systematic review / meta-analysis** — RIR/RPE and velocity autoregulation gave 1RM gains similar
+  to percentage-based plans (Hickmott et al. 2022; only a few RIR studies).
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC8762534/
+- **Expert consensus (Delphi, coaches)** — deloads cut volume (reps or sets), usually at the end of a
+  mesocycle (Bell et al. 2023). Closer to convention than to trial evidence.
+  https://pmc.ncbi.nlm.nih.gov/articles/PMC10511399/
+- **Top-athlete data (self-reported survey)** — 2025 HYROX Elite 15 men: median 3RM squat 132 kg,
+  deadlift 165 kg at 82 kg bodyweight; not every athlete answered, and they train ~18 h/week.
+  At 83 kg the athlete's logged strength already sits near these medians, which is why reaching them
+  is a review question, not a target. https://roxlyfe.com/how-fast-and-strong-are-the-hyrox-elite-15/
+- **Top-athlete practice (secondhand)** — split squats sit in Rončević's weekly lower-body session,
+  as described by his coach.
+  https://menshealth.com.au/hyrox-world-record-holder-alex-roncevic-never-skips-this-9-move-weekly-strength-session/
+- **Convention** — technique work at moderate loads before load, the video gate, double progression
+  and the two-week step limit. No review tests technique-first progression directly.
+- *Trade-off:* back-squat numbers will drop for a while; heavy machine loads keep the stimulus that
+  the running-economy evidence supports. Leg press loads are plates only (the sled is not counted)
+  and do not compare across machines.
+
 ## How the generator uses this
 The weekly generator references these **principles** (never inventing citations) to produce a
 per-session `why` (justification + the trade-off) and a week-level `methodology` note. The sources
