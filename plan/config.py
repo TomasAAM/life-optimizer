@@ -210,10 +210,10 @@ ATHLETE_LOADS: dict[str, str] = {
     "trap_bar_deadlift": "155 kg for a top triple with back-off triples at 145 kg (2026-12-01), "
     "a 160 kg single (2026-10-27), 145 kg x3 x2 (2026-12-15). TECHNIQUE TIER from 2026-12-22: "
     "~110 kg for 3x6-8 at 3-4 RIR",
-    "hip_thrust": "139 kg for 3 sets of 8 (2026-11-24 and 2026-12-15, as logged; unchanged "
-    "since 2026-11-03) on a hip-thrust MACHINE, not a barbell (athlete, 2026-12-15). Whether it "
-    "is plate-loaded is unconfirmed, so prescribe it as load text with no working_weight or "
-    "implement until it is. HEAVY TIER",
+    "hip_thrust": "139 kg on the stack for 3 sets of 8 (2026-11-24 and 2026-12-15, as logged; "
+    "unchanged since 2026-11-03) on a pin-and-stack hip-thrust MACHINE, not a barbell (athlete, "
+    "2026-12-15). Prescribe the stack number as load text, no working_weight or implement. "
+    "HEAVY TIER",
     "leg_press": "121.5 kg of plates for 4x3 with ~5-6 reps in reserve, 'moderate, not hard', "
     "pain-free (2026-12-15; plates only, the sled is not counted): an estimated 8-9 rep max. "
     "HEAVY TIER: start at 125 kg for 4x6 @ ~2 RIR and confirm the RIR after the first session",
@@ -225,6 +225,13 @@ ATHLETE_LOADS: dict[str, str] = {
     "dumbbell_bench_press": "75 lb (34 kg) per hand for 9/8/8 (2026-12-02); 75 lb is the gym's "
     "heaviest dumbbell, so progress by reps",
 }
+
+# Pin-and-stack machines the planner may prescribe (2026-12-15). Stack numbers do not
+# compare across gyms, which is why selectorized machines were banned on 2026-08-09;
+# the athlete trains at one gym, so a machine with a logged load in ATHLETE_LOADS is
+# comparable to itself and may be used. Keys are ATHLETE_LOADS keys. Cable machines,
+# and stack machines without a logged load, stay out.
+STACK_MACHINES: tuple[str, ...] = ("hip_thrust",)
 
 # Two-tier lower-body strength (2026-12-15, after the squat stopped at the empty bar).
 # Running economy improves with heavy loads (>=80% 1RM; Llanos-Lagos 2024 MA), and a
@@ -242,8 +249,8 @@ STRENGTH_TEMPLATE = (
     "side. HEAVY TIER (leg press, hip thrust): 4 sets x 5-8 @ ~2 RIR, never to failure, 2-3 min "
     "rest. SINGLE-LEG (Bulgarian split squat or weighted step-up): 3 x 8 per leg. Upper-body "
     "compounds stay 3-5 sets x 3-5 reps @ RPE 8 (~1-2 RIR). DOUBLE PROGRESSION: hold the load and "
-    "add reps across the range; raise the load by ONE step (+2.5 kg free weight, +5 kg machine, "
-    "+5 lb dumbbell) and return to the bottom of the range only when ALL of these hold: every "
+    "add reps across the range; raise the load by ONE step (+2.5 kg free weight, +5 kg plate "
+    "machine, one pin on a stack machine, +5 lb dumbbell) and return to the bottom of the range only when ALL of these hold: every "
     "set reached the top of the range at the target RIR, no pain, and (technique tier) the video "
     "matches the warm-up sets. At most one load step per lift every 2 weeks, and none in a "
     "lighter, sim or race week. LIGHTER WEEK: same loads, half the sets. PAIN RULE: knee or back "

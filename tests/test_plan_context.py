@@ -8,7 +8,7 @@ from datetime import date
 import pandas as pd
 
 from plan import phase
-from plan.config import DEFAULT_CONFIG, Race
+from plan.config import ATHLETE_LOADS, DEFAULT_CONFIG, STACK_MACHINES, Race
 from plan.context import (
     BlockContext,
     _format_easy_pace,
@@ -194,7 +194,7 @@ def test_brief_carries_the_two_strength_tiers_and_review_triggers() -> None:
     assert "Progress load when a top set leaves >2 reps in reserve" not in brief
 
 
-def test_brief_allows_plate_loaded_machines_but_not_cables() -> None:
+def test_brief_allows_plate_and_logged_stack_machines_but_not_cables() -> None:
     weeks = [_week_context(date(2026, 12, 21), DEFAULT_CONFIG)]
     brief = " ".join(
         render_brief(BlockContext(cfg=DEFAULT_CONFIG, weeks=weeks, zones=pd.DataFrame())).split()
@@ -202,6 +202,14 @@ def test_brief_allows_plate_loaded_machines_but_not_cables() -> None:
 
     assert "FREE WEIGHTS + PLATE-LOADED MACHINES" in brief
     assert "plate_machine = kg of PLATES" in brief
-    assert "Do NOT prescribe cable or selectorized machines (lat pulldown, pec deck, cable rows)" in brief
+    assert "PIN-AND-STACK machines ONLY for these lifts" in brief
+    assert "logged stack load in this gym: hip_thrust;" in brief
+    assert "Do NOT prescribe cable machines (lat pulldown, pec deck, cable rows) or any other stack machine" in brief
     assert "FREE WEIGHTS ONLY" not in brief
     assert "leg_press" in brief
+
+
+def test_every_stack_machine_has_a_logged_load() -> None:
+    """A stack machine is allowed only because its load in this gym is on record."""
+    assert STACK_MACHINES
+    assert set(STACK_MACHINES) <= set(ATHLETE_LOADS)

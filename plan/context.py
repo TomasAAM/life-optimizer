@@ -40,6 +40,7 @@ from plan.config import (
     HYROX_STANDARDS,
     HYROX_STATIONS,
     REVIEW_TRIGGERS,
+    STACK_MACHINES,
     STRENGTH_LIBRARY,
     STRENGTH_TEMPLATE,
     TRAP_BAR_KG,
@@ -413,8 +414,11 @@ see the SIM AND RACE WEEKS guardrail for the exceptions.
   Gym access: {cfg.gym_access} — program heavy barbell and explosive/plyometric work, not only \
 bodyweight circuits.
   EQUIPMENT: FREE WEIGHTS + PLATE-LOADED MACHINES — barbell, dumbbell, kettlebell, bodyweight, bands, \
-and plate-loaded machines such as the leg press (load = kg of plates, sled not counted). Do NOT prescribe \
-cable or selectorized machines (lat pulldown, pec deck, cable rows): their stacks carry no comparable kg. The \
+and plate-loaded machines such as the leg press (load = kg of plates, sled not counted). PIN-AND-STACK \
+machines ONLY for these lifts, which have a logged stack load in this gym: {", ".join(STACK_MACHINES)}; prescribe \
+the stack number as `load` text with no working_weight or implement, warm up with one set two or three pins \
+lighter, and progress one pin at a time. Do NOT prescribe cable machines (lat pulldown, pec deck, cable rows) \
+or any other stack machine: an unlogged stack carries no comparable kg. The \
 Hyrox stations (ski erg, rower, sleds) are also permitted, since they are the event itself; the ski erg, rower \
 and bike (air or upright) may also carry EASY aerobic work (HR <=145).
   Gym frequency: ONE gym visit available EVERY day, but GYM ACCESS IS MORNING-ONLY. Never prescribe

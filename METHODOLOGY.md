@@ -177,6 +177,11 @@ Evidence, graded:
 - *Trade-off:* back-squat numbers will drop for a while; heavy machine loads keep the stimulus that
   the running-economy evidence supports. Leg press loads are plates only (the sled is not counted)
   and do not compare across machines.
+- **Stack machines (same day):** the hip thrust is a pin-and-stack machine. Selectorized machines were
+  banned on 2026-08-09 because stack numbers do not compare across gyms; the athlete trains at one
+  gym, so `STACK_MACHINES` allows a stack machine that has a logged load in `ATHLETE_LOADS`, at its
+  stack number, progressed one pin at a time. Cable machines and unlogged stacks stay out.
+  *Convention.*
 
 ## How the generator uses this
 The weekly generator references these **principles** (never inventing citations) to produce a
