@@ -211,9 +211,12 @@ ATHLETE_LOADS: dict[str, str] = {
     "a 160 kg single (2026-10-27), 145 kg x3 x2 (2026-12-15). TECHNIQUE TIER from 2026-12-22: "
     "~110 kg for 3x6-8 at 3-4 RIR",
     "hip_thrust": "139 kg for 3 sets of 8 (2026-11-24 and 2026-12-15, as logged; unchanged "
-    "since 2026-11-03). HEAVY TIER",
-    "leg_press": "121.5 kg of plates for 4x3, pain-free (2026-12-15; plates only, the sled "
-    "is not counted). HEAVY TIER: start at 110 kg for 4x6",
+    "since 2026-11-03) on a hip-thrust MACHINE, not a barbell (athlete, 2026-12-15). Whether it "
+    "is plate-loaded is unconfirmed, so prescribe it as load text with no working_weight or "
+    "implement until it is. HEAVY TIER",
+    "leg_press": "121.5 kg of plates for 4x3 with ~5-6 reps in reserve, 'moderate, not hard', "
+    "pain-free (2026-12-15; plates only, the sled is not counted): an estimated 8-9 rep max. "
+    "HEAVY TIER: start at 125 kg for 4x6 @ ~2 RIR and confirm the RIR after the first session",
     "weighted_step_up": "20 kg per hand",
     "wall_balls": "9 kg, ~20 unbroken (build to 25+)",
     "sandbag_lunges": "30 kg comfortable",
