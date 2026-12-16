@@ -221,7 +221,10 @@ ATHLETE_LOADS: dict[str, str] = {
     "wall_balls": "9 kg, ~20 unbroken (build to 25+)",
     "sandbag_lunges": "30 kg comfortable",
     "pull_up": "bodyweight +22.5 kg for 5x3 (2026-12-02)",
-    "overhead_press": "65 kg for 4x4 (2026-12-02) and 3x4 (2026-12-08)",
+    "overhead_press": "65 kg for 4x4 (2026-12-02) and 3x4 (2026-12-08); on 2026-12-16 the "
+    "prescribed 4x5 at 65 kg reached only 3-4 reps with 0 RIR, the lower back arching (athlete "
+    "check-out). TECHNIQUE TIER from 2026-12-21: the athlete picks a start below 62.5 kg; a "
+    "machine press only once its stack load is logged",
     "dumbbell_bench_press": "75 lb (34 kg) per hand for 9/8/8 (2026-12-02); 75 lb is the gym's "
     "heaviest dumbbell, so progress by reps",
 }
@@ -233,7 +236,8 @@ ATHLETE_LOADS: dict[str, str] = {
 # and stack machines without a logged load, stay out.
 STACK_MACHINES: tuple[str, ...] = ("hip_thrust",)
 
-# Two-tier lower-body strength (2026-12-15, after the squat stopped at the empty bar).
+# Two-tier strength (2026-12-15, after the squat stopped at the empty bar; the
+# overhead press joined the technique tier on 2026-12-16 after its back arched).
 # Running economy improves with heavy loads (>=80% 1RM; Llanos-Lagos 2024 MA), and a
 # machine carries that load as well as a free weight for strength and hypertrophy
 # (Haugen 2023 MA), so the heavy dose moves to the leg press and hip thrust while
@@ -242,17 +246,20 @@ STACK_MACHINES: tuple[str, ...] = ("hip_thrust",)
 # autoregulation matches percentage plans for 1RM (Hickmott 2022 MA). Lighter weeks
 # cut sets, not load (Bell 2023, Delphi consensus of strength coaches). Load is
 # never capped: limits are raised as review questions (REVIEW_TRIGGERS), because
-# the athlete can improve.
+# the athlete can improve. A load step also needs the lift's latest check-out to
+# allow it (plan.checkout.lift_gates): logged sets record what moved, not how.
 STRENGTH_TEMPLATE = (
-    "TWO TIERS for lower body. TECHNIQUE TIER (back squat, trap-bar deadlift): 3 sets x 6-8, "
-    "3 s lowering, 3-4 RIR, the first lift of the session while fresh; film one set from the "
-    "side. HEAVY TIER (leg press, hip thrust): 4 sets x 5-8 @ ~2 RIR, never to failure, 2-3 min "
-    "rest. SINGLE-LEG (Bulgarian split squat or weighted step-up): 3 x 8 per leg. Upper-body "
-    "compounds stay 3-5 sets x 3-5 reps @ RPE 8 (~1-2 RIR). DOUBLE PROGRESSION: hold the load and "
+    "TWO TIERS. TECHNIQUE TIER (back squat, trap-bar deadlift, overhead press): 3 sets x 6-8, "
+    "3 s lowering, 3-4 RIR, the first lift of its session while fresh; film one set from the "
+    "side; a set ends at the first rep that loses position (knees cave, back rounds, or on the "
+    "press the lower back arches). HEAVY TIER (leg press, hip thrust): 4 sets x 5-8 @ ~2 RIR, never to failure, 2-3 min "
+    "rest. SINGLE-LEG (Bulgarian split squat or weighted step-up): 3 x 8 per leg. Other "
+    "upper-body compounds stay 3-5 sets x 3-5 reps @ RPE 8 (~1-2 RIR). DOUBLE PROGRESSION: hold the load and "
     "add reps across the range; raise the load by ONE step (+2.5 kg free weight, +5 kg plate "
     "machine, one pin on a stack machine, +5 lb dumbbell) and return to the bottom of the range only when ALL of these hold: every "
-    "set reached the top of the range at the target RIR, no pain, and (technique tier) the video "
-    "matches the warm-up sets. At most one load step per lift every 2 weeks, and none in a "
+    "set reached the top of the range at the target RIR, no pain, (technique tier) the video "
+    "matches the warm-up sets, and the lift's latest CHECK-OUT GATE allows a step (no check-out "
+    "means hold). At most one load step per lift every 2 weeks, and none in a "
     "lighter, sim or race week. LIGHTER WEEK: same loads, half the sets. PAIN RULE: knee or back "
     "pain during a rep ends that lift for the day; switch to the leg press. Judge by load + RIR "
     "+ technique, NOT HR. Plyometrics (jumps/hops) 3-5 x 3-5 with full recovery, ONLY on "
@@ -270,7 +277,40 @@ REVIEW_TRIGGERS: tuple[str, ...] = (
     "a lift is at or past the HYROX Elite 15 median (3RM squat 132 kg, deadlift 165 kg): "
     "ask whether more strength is still the limiter, or running is",
     "planned and executed sessions have diverged for 2 weeks in a row",
+    "the athlete's body check shows pain of 3/10 or more at rest, or pain in a new place: "
+    "loaded work for that area becomes a question, and pain on 3 or more days points to "
+    "the sports doctor",
 )
+
+# Evening routine (2026-12-16): 15-20 min at home, 4-5 nights a week, alternating
+# nights A and B. Strength-type work, not stretching: strength training cut sports
+# injuries to about a third while stretching showed no effect (Lauersen 2014 MA,
+# mostly team sports), runner-specific trials are weaker and favour programmes that
+# are actually done (2024 Sports Med MA), and elite marathoners do a similar posterior
+# chain + core routine twice a week (Kipchoge's group, secondhand). The exercise
+# choices are convention. Floor and wall only until the athlete's home equipment is
+# known. It is not a planned session: it lives on the check-out page, where the
+# athlete ticks it, and is never written as plan steps.
+EVENING_ROUTINE_START_RULE = (
+    "Start when pain at rest is 0-1/10. Every exercise is pain-free: stop any exercise that brings on "
+    "back or glute pain, and note it in the check-out."
+)
+EVENING_ROUTINE: dict[str, tuple[str, ...]] = {
+    "Night A: hips and trunk": (
+        "Dead bug, 2 x 8 per side, slow, lower back pressed to the floor",
+        "Side plank, 2 x 30-40 s per side (knees bent to start)",
+        "Single-leg glute bridge, 2 x 10 per side, 2 s hold at the top",
+        "Side-lying hip abduction, 2 x 12 per side, toes pointing forward",
+        "Bird dog, 2 x 8 per side, 2 s hold",
+    ),
+    "Night B: calves, hamstrings, overhead": (
+        "Single-leg calf raise on a step, 2 x 12 per side, 3 s down",
+        "Bent-knee calf raise, 2 x 15 per side",
+        "Hamstring bridge with heels on a chair, 2 x 10",
+        "Upper-back extension over a rolled towel, 2 x 8 slow reps",
+        "Wall slide with the lower back flat on the wall, 2 x 10",
+    ),
+}
 
 # Gym equipment, confirmed by the athlete on 2026-11-09. Plate sizes are what can
 # go on ONE side of a bar (or on a dip belt). Dumbbells in this gym are in pounds,

@@ -184,7 +184,9 @@ def test_brief_carries_the_two_strength_tiers_and_review_triggers() -> None:
         render_brief(BlockContext(cfg=DEFAULT_CONFIG, weeks=weeks, zones=pd.DataFrame())).split()
     )
 
-    assert "TECHNIQUE TIER (back squat, trap-bar deadlift)" in brief
+    assert "TECHNIQUE TIER (back squat, trap-bar deadlift, overhead press)" in brief
+    assert "the lower back arches" in brief
+    assert "the lift's latest CHECK-OUT GATE allows a step (no check-out means hold)" in brief
     assert "HEAVY TIER (leg press, hip thrust)" in brief
     assert "DOUBLE PROGRESSION" in brief
     assert "At most one load step per lift every 2 weeks" in brief
@@ -213,3 +215,30 @@ def test_every_stack_machine_has_a_logged_load() -> None:
     """A stack machine is allowed only because its load in this gym is on record."""
     assert STACK_MACHINES
     assert set(STACK_MACHINES) <= set(ATHLETE_LOADS)
+
+
+def test_brief_holds_every_load_without_a_check_out_export() -> None:
+    weeks = [_week_context(date(2026, 12, 21), DEFAULT_CONFIG)]
+    brief = " ".join(
+        render_brief(BlockContext(cfg=DEFAULT_CONFIG, weeks=weeks, zones=pd.DataFrame())).split()
+    )
+
+    assert "CHECK-OUT GATES" in brief
+    assert "No check-out export found (data/checkouts.json): every load HOLDS" in brief
+    assert "EVENING ROUTINE" in brief and "never write it as steps" in brief
+
+
+def test_brief_shows_the_gate_of_each_checked_out_lift() -> None:
+    weeks = [_week_context(date(2026, 12, 21), DEFAULT_CONFIG)]
+    checkouts = [{"date": "2026-12-16", "items": {"i1": {
+        "kind": "lift", "name": "Overhead press 4x5", "rx": "65 kg", "status": "changed",
+        "actual": "3-4 reps", "rir": "0", "tech": "broke", "pain": "none"}}}]
+    brief = " ".join(render_brief(BlockContext(
+        cfg=DEFAULT_CONFIG, weeks=weeks, zones=pd.DataFrame(), checkouts=checkouts)).split())
+
+    assert "overhead press (2026-12-16, 65 kg): HOLD: changed from the prescription (3-4 reps); 0 reps left; technique broke down" in brief
+
+
+def test_overhead_press_load_records_the_back_arch() -> None:
+    assert "TECHNIQUE TIER" in ATHLETE_LOADS["overhead_press"]
+    assert "arching" in ATHLETE_LOADS["overhead_press"]

@@ -183,6 +183,42 @@ Evidence, graded:
   stack number, progressed one pin at a time. Cable machines and unlogged stacks stay out.
   *Convention.*
 
+### 12. Check-outs gate progression; evening routine (2026-12-16)
+The day after the squat fix, the prescribed overhead press (4x5 @ 65 kg) reached 3-4 reps with
+0 RIR and the lower back arching, and the athlete had a tight, painful left upper glute that
+evening. The 12-15 fix had only covered the lower body: the press had been progressed from
+logged sets with the same blind spot. Since then:
+- **Load steps wait on the athlete's report.** A lift may step up only when its latest check-out
+  (the private check-out page) shows the prescription done as written, >=2 reps left, technique
+  solid or OK and no pain; a lift with no check-out holds. Claude exports the check-outs to
+  `data/checkouts.json` (gitignored) and the brief prints the result as CHECK-OUT GATES.
+  Self-reported internal load is the measure most consistently tied to injury in reviews of
+  training load ([2018 systematic review](https://pubmed.ncbi.nlm.nih.gov/29943231/);
+  [longitudinal review](https://pmc.ncbi.nlm.nih.gov/articles/PMC5394138/)), though no single
+  questionnaire predicts injury. *Review-level, mostly observational; the gate itself is convention.*
+- **Overhead press joins the technique tier**, with a set ending at the first rep that arches.
+  *Convention, as for the squat.*
+- **Body check and trigger.** The page records soreness, where, and pain at rest (0-10). Pain of
+  3/10 or more at rest, or in a new place, turns loaded work for that area into a review question;
+  pain on 3 or more days points to the sports doctor. *Convention.*
+- **Evening routine, 15-20 min, 4-5 nights** (`EVENING_ROUTINE`): strength-type work for hips,
+  trunk, calves, hamstrings and the overhead position, not stretching. Across sports, strength
+  training cut injuries to about a third and stretching showed no effect
+  ([Lauersen 2014 MA](https://pubmed.ncbi.nlm.nih.gov/24100287/);
+  [Lauersen 2018 MA](https://pubmed.ncbi.nlm.nih.gov/30131332/)), mostly in team sports. In
+  endurance runners a [2024 meta-analysis](https://link.springer.com/article/10.1007/s40279-024-01993-7)
+  found no overall effect, with supervised (better-adhered) programmes doing better, and most
+  trials at high risk of bias. *Review-level, population mismatch.* Elite practice: Kipchoge's group
+  does about two 60-min posterior-chain + core sessions a week, physio-led
+  ([Outside](https://www.outsideonline.com/running/eliud-kipchoge-marathon-workout-training-principles/?scope=anon));
+  wall-ball mobility from a Hyrox elite targets thoracic extension and overhead stability
+  ([GOWOD](https://www.gowod.app/es/blog/alan-caos-mobility-routine-for-wall-balls)).
+  *Top-athlete practice, secondhand.* The exercise list is convention; floor and wall only until
+  home equipment is known. It starts only once pain at rest is 0-1/10.
+- *Trade-off:* holding every load without a check-out slows progression when the athlete forgets
+  to check out; that is the intended cost, since a missing report was how the press and squat
+  outran technique. The routine adds ~1.5 h a week of low-intensity work.
+
 ## How the generator uses this
 The weekly generator references these **principles** (never inventing citations) to produce a
 per-session `why` (justification + the trade-off) and a week-level `methodology` note. The sources

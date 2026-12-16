@@ -117,7 +117,13 @@ owner, so nothing from it lands in this public repo.
   `plan/<date>` document per session; Claude writes them to the artifact database.
   Re-running after a re-persist replaces the day's document.
 - **Check-outs out:** each day is one `checkouts/<date>` document, which Claude
-  reads at the weekly review alongside Garmin.
+  reads at the weekly review alongside Garmin, then exports to `data/checkouts.json`
+  (gitignored). `python -m plan.context` reads that file and prints CHECK-OUT GATES:
+  a lift may step up only when its latest check-out shows the prescription done,
+  2+ reps left, technique solid or OK and no pain. Without the export every load holds.
+- **Body check and evening routine:** the page also records soreness, where and pain
+  at rest, and shows the 15-20 min evening routine from `EVENING_ROUTINE` with a tick.
+  `python -m plan.checkout --routine` prints its `routine/current` document.
 
 ## Recap: monthly stories and the yearly Wrapped
 

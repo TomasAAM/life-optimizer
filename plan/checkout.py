@@ -10,12 +10,20 @@ artifact credential.
 
 Each document lists the items the athlete rates: every strength step, each
 station once (repeated rounds collapse into one item with a round count), and
-the day's running as a single item.
+the day's running as a single item. The evening routine is one more document,
+``routine/current``.
+
+Going the other way, Claude exports the saved check-outs to
+``data/checkouts.json`` (gitignored) at each review. :func:`lift_gates` and
+:func:`body_flags` read that export, and the planning brief shows the result as
+its CHECK-OUT GATES section: a lift's load only steps up when its latest
+check-out allows it.
 
 Usage
 -----
     python -m plan.checkout 2026-12-21            # one plan week, by its Monday
     python -m plan.checkout 2026-12-21 2026-12-28 # several weeks, Mondays inclusive
+    python -m plan.checkout --routine             # the evening routine document
 """
 
 from __future__ import annotations
@@ -23,16 +31,26 @@ from __future__ import annotations
 import argparse
 import json
 import re
+from dataclasses import dataclass
+from datetime import date, timedelta
 from pathlib import Path
 from typing import Any
 
 from dotenv import load_dotenv
 
 from dashboard import query
+from plan.config import EVENING_ROUTINE, EVENING_ROUTINE_START_RULE
 
 _PROJECT_ROOT = Path(__file__).parent.parent
+CHECKOUTS_FILE = _PROJECT_ROOT / "data" / "checkouts.json"
 _ROUND_SUFFIX = re.compile(r",\s*round \d+ of \d+", re.IGNORECASE)
+_SET_SCHEME = re.compile(r"\s+\d+\s*x\s*\d+.*$", re.IGNORECASE)
 _RX_MAX_CHARS = 200
+GATE_WINDOW_DAYS = 14
+MIN_RIR_FOR_STEP = 2
+REST_PAIN_FLAG = 3
+DOCTOR_AFTER_DAYS = 3
+_TECHNIQUE_OK = {"solid", "ok"}
 
 
 def _collapse_runs(metrics: list[str]) -> str:
@@ -135,12 +153,263 @@ def plan_documents(sessions: list[dict[str, Any]]) -> list[dict[str, Any]]:
     return documents
 
 
+def routine_document() -> dict[str, Any]:
+    """Build the ``routine/current`` write operation for the evening routine.
+
+    Returns
+    -------
+    dict
+        One ``set`` operation whose data holds the start rule and the nights,
+        each with its exercises, in the order of ``EVENING_ROUTINE``.
+    """
+    nights = [{"name": name, "items": list(items)} for name, items in EVENING_ROUTINE.items()]
+    return {"op": "set", "path": "routine/current", "data": {"rule": EVENING_ROUTINE_START_RULE, "nights": nights}}
+
+
+@dataclass(frozen=True)
+class LiftGate:
+    """Whether a lift's latest check-out allows a load step.
+
+    Parameters
+    ----------
+    lift : str
+        The lift's name without its set scheme, lower case (``overhead press``).
+    checked_on : str
+        ISO date of the check-out the gate reads.
+    rx : str
+        The load that was prescribed that day.
+    reasons : tuple of str
+        Why the load holds; empty when a step is allowed.
+    """
+
+    lift: str
+    checked_on: str
+    rx: str
+    reasons: tuple[str, ...]
+
+    @property
+    def may_step(self) -> bool:
+        """True when nothing in the check-out holds the load."""
+        return not self.reasons
+
+
+def lift_name(name: str) -> str:
+    """Strip the set scheme from a lift's name so check-outs of one lift group together.
+
+    Examples
+    --------
+    >>> lift_name("Overhead press 4x5")
+    'overhead press'
+    >>> lift_name("One-arm dumbbell row 3x10/side")
+    'one-arm dumbbell row'
+    """
+    return _SET_SCHEME.sub("", name).strip().lower()
+
+
+def load_checkouts(path: Path = CHECKOUTS_FILE) -> list[dict[str, Any]] | None:
+    """Read the check-out export, or ``None`` when there is none.
+
+    Parameters
+    ----------
+    path : pathlib.Path
+        The export Claude writes at each review: a JSON list of ``checkouts/<date>``
+        document bodies.
+
+    Returns
+    -------
+    list of dict or None
+        The check-outs, or ``None`` when the file does not exist.
+    """
+    if not path.exists():
+        return None
+    return json.loads(path.read_text(encoding="utf-8"))
+
+
+def _hold_reasons(item: dict[str, Any]) -> list[str]:
+    """Every reason one lift's check-out holds its load."""
+    status = item.get("status") or ""
+    if status == "skipped":
+        return ["skipped"]
+    reasons = []
+    if status != "planned":
+        actual = (item.get("actual") or "").strip()
+        reasons.append(f"changed from the prescription ({actual})" if actual else "not done as prescribed")
+    rir = item.get("rir") or ""
+    if not rir:
+        reasons.append("reps left not recorded")
+    elif rir != "5+" and int(rir) < MIN_RIR_FOR_STEP:
+        reasons.append(f"{rir} reps left")
+    tech = item.get("tech") or ""
+    if not tech:
+        reasons.append("technique not recorded")
+    elif tech not in _TECHNIQUE_OK:
+        reasons.append("technique broke down")
+    pain = item.get("pain") or "none"
+    if pain != "none":
+        where = item.get("where") or "unspecified"
+        reasons.append(f"pain ({pain}, {where})")
+    return reasons
+
+
+def lift_gates(checkouts: list[dict[str, Any]], as_of: date, window_days: int = GATE_WINDOW_DAYS) -> list[LiftGate]:
+    """Read each lift's latest check-out in the window and say whether it may step up.
+
+    A step needs the prescription done as written, at least ``MIN_RIR_FOR_STEP``
+    reps left on the last set, technique solid or OK, and no pain. A lift with no
+    check-out in the window gets no gate here; the brief treats that as a hold.
+
+    Parameters
+    ----------
+    checkouts : list of dict
+        Check-out document bodies, as exported.
+    as_of : datetime.date
+        The day the window ends (exclusive), usually the block's first Monday.
+    window_days : int
+        How many days back to look.
+
+    Returns
+    -------
+    list of LiftGate
+        One gate per lift, sorted by lift name.
+
+    Examples
+    --------
+    >>> day = {"date": "2026-12-16", "items": {"i1": {"kind": "lift", "name": "Overhead press 4x5",
+    ...     "rx": "65 kg", "status": "changed", "actual": "3-4 reps", "rir": "0", "tech": "broke",
+    ...     "pain": "none"}}}
+    >>> lift_gates([day], date(2026, 12, 21))[0].reasons
+    ('changed from the prescription (3-4 reps)', '0 reps left', 'technique broke down')
+    """
+    first = (as_of - timedelta(days=window_days)).isoformat()
+    last = as_of.isoformat()
+    latest: dict[str, LiftGate] = {}
+    for checkout in sorted(checkouts, key=lambda c: c.get("date", "")):
+        day = checkout.get("date", "")
+        if not first <= day < last:
+            continue
+        for item in (checkout.get("items") or {}).values():
+            if item.get("kind") != "lift":
+                continue
+            name = lift_name(item.get("name") or "")
+            latest[name] = LiftGate(name, day, item.get("rx") or "", tuple(_hold_reasons(item)))
+    return [latest[name] for name in sorted(latest)]
+
+
+def body_flags(checkouts: list[dict[str, Any]], as_of: date, window_days: int = GATE_WINDOW_DAYS) -> list[str]:
+    """List the body-check findings that turn loaded work into a review question.
+
+    A day with pain of ``REST_PAIN_FLAG``/10 or more at rest is flagged, and so is
+    a place that never appeared in an earlier body check. A place with pain on
+    ``DOCTOR_AFTER_DAYS`` or more days points to the sports doctor.
+
+    Parameters
+    ----------
+    checkouts : list of dict
+        Check-out document bodies, as exported.
+    as_of : datetime.date
+        The day the window ends (exclusive).
+    window_days : int
+        How many days back to look for flags; earlier check-outs only set what
+        counts as a known place.
+
+    Returns
+    -------
+    list of str
+        Plain-language flags, oldest first.
+
+    Examples
+    --------
+    >>> days = [{"date": "2026-12-16", "body": {"state": "pain", "where": ["glute"], "rest": "4"}}]
+    >>> body_flags(days, date(2026, 12, 21))
+    ['2026-12-16: pain 4/10 at rest (glute)', '2026-12-16: pain in a new place (glute)']
+    """
+    first = (as_of - timedelta(days=window_days)).isoformat()
+    last = as_of.isoformat()
+    known: set[str] = set()
+    pain_days: dict[str, int] = {}
+    flags: list[str] = []
+    for checkout in sorted(checkouts, key=lambda c: c.get("date", "")):
+        day = checkout.get("date", "")
+        if day >= last:
+            continue
+        body = checkout.get("body") or {}
+        places = [p for p in (body.get("where") or []) if p]
+        in_window = day >= first
+        if in_window and body.get("state") in {"tight", "pain"}:
+            rest = body.get("rest") or ""
+            label = ", ".join(places) or "unspecified"
+            if rest and int(rest) >= REST_PAIN_FLAG:
+                flags.append(f"{day}: pain {rest}/10 at rest ({label})")
+            for place in places:
+                if place not in known:
+                    flags.append(f"{day}: pain in a new place ({place})")
+                pain_days[place] = pain_days.get(place, 0) + 1
+        known.update(places)
+    for place, days in sorted(pain_days.items()):
+        if days >= DOCTOR_AFTER_DAYS:
+            flags.append(f"{place}: pain on {days} days, see the sports doctor before loading it")
+    return flags
+
+
+def routine_nights(checkouts: list[dict[str, Any]], as_of: date, days: int = 7) -> int:
+    """Count the evening routines ticked in the last ``days`` days before ``as_of``."""
+    first = (as_of - timedelta(days=days)).isoformat()
+    last = as_of.isoformat()
+    return sum(
+        1 for c in checkouts
+        if first <= c.get("date", "") < last and (c.get("body") or {}).get("routine") in {"A", "B"}
+    )
+
+
+def render_gates(checkouts: list[dict[str, Any]] | None, as_of: date) -> str:
+    """Render the CHECK-OUT GATES section of the planning brief.
+
+    Parameters
+    ----------
+    checkouts : list of dict or None
+        The export, or ``None`` when Claude has not exported check-outs.
+    as_of : datetime.date
+        The block's first Monday.
+
+    Returns
+    -------
+    str
+        The section text, ending in a newline.
+    """
+    header = (
+        f"CHECK-OUT GATES (the athlete's own report, last {GATE_WINDOW_DAYS} days before {as_of}): a lift's "
+        "load may step up ONLY where its gate says STEP OK. A lift with no check-out holds its load.\n"
+    )
+    if checkouts is None:
+        return header + (
+            "  No check-out export found (data/checkouts.json): every load HOLDS. Export the check-outs "
+            "before writing the block.\n"
+        )
+    lines = [header]
+    for gate in lift_gates(checkouts, as_of):
+        verdict = "STEP OK" if gate.may_step else "HOLD: " + "; ".join(gate.reasons)
+        lines.append(f"  {gate.lift} ({gate.checked_on}, {gate.rx}): {verdict}\n")
+    if len(lines) == 1:
+        lines.append("  No lift was checked out in the window: every load HOLDS.\n")
+    flags = body_flags(checkouts, as_of)
+    if flags:
+        lines.append("  BODY FLAGS (review triggers, ask before loading these areas): " + "; ".join(flags) + "\n")
+    lines.append(f"  Evening routine done on {routine_nights(checkouts, as_of)} of the last 7 nights (target 4-5).\n")
+    return "".join(lines)
+
+
 def main() -> None:
     """Print the plan documents for the persisted weeks named on the command line."""
     parser = argparse.ArgumentParser(description="Plan documents for the check-out page.")
-    parser.add_argument("first_week", help="ISO Monday of the first plan week")
+    parser.add_argument("first_week", nargs="?", help="ISO Monday of the first plan week")
     parser.add_argument("last_week", nargs="?", help="ISO Monday of the last plan week (default: first)")
+    parser.add_argument("--routine", action="store_true", help="print the evening routine document instead")
     args = parser.parse_args()
+    if args.routine:
+        print(json.dumps([routine_document()], ensure_ascii=False, indent=1))
+        return
+    if not args.first_week:
+        parser.error("give a plan week's Monday, or --routine")
     load_dotenv(_PROJECT_ROOT / ".env", override=True)
     supabase = query.get_supabase_client()
     frame = query.fetch_planned_sessions_between(supabase, args.first_week, args.last_week or args.first_week)

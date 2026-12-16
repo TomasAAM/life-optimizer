@@ -27,7 +27,7 @@ import pandas as pd
 from dotenv import load_dotenv
 
 from dashboard import activity_metrics, query
-from plan import phase
+from plan import checkout, phase
 from plan.config import (
     ATHLETE_BODYWEIGHT_KG,
     ATHLETE_LOADS,
@@ -35,6 +35,7 @@ from plan.config import (
     DEFAULT_CONFIG,
     DUMBBELL_MAX_LB,
     DUMBBELL_STEP_LB,
+    EVENING_ROUTINE,
     GYM_PLATES_KG,
     HYROX_DIVISION,
     HYROX_STANDARDS,
@@ -110,12 +111,16 @@ class BlockContext:
     easy_pace : EasyPaceReference or None
         Pace that converts planned easy km into prescribed minutes. ``None``
         leaves the conversion out of the brief.
+    checkouts : list of dict or None
+        The athlete's exported check-outs (``data/checkouts.json``). ``None``
+        means no export, and the brief then holds every load.
     """
 
     cfg: PlanConfig
     weeks: list[WeekContext]
     zones: pd.DataFrame
     easy_pace: EasyPaceReference | None = None
+    checkouts: list[dict] | None = None
 
     @property
     def block_start(self) -> date:
@@ -226,7 +231,10 @@ def gather(cfg: PlanConfig = DEFAULT_CONFIG) -> BlockContext:
     zones = query.fetch_training_zones(supabase)
     activities = query.fetch_activities(supabase)
     easy_pace = easy_pace_from_log(activities, zones, cfg, date.today())
-    return BlockContext(cfg=cfg, weeks=compute_block(cfg), zones=zones, easy_pace=easy_pace)
+    return BlockContext(
+        cfg=cfg, weeks=compute_block(cfg), zones=zones, easy_pace=easy_pace,
+        checkouts=checkout.load_checkouts(),
+    )
 
 
 def _format_easy_pace(ref: EasyPaceReference | None, hr_cap: float | None) -> str:
@@ -442,6 +450,9 @@ LOADS ({HYROX_DIVISION}) — prescribe station work AT these competition standar
   REVIEW TRIGGERS (no load is ever capped; these turn an increase into a question): do NOT raise the
   load of a lift when any of these holds; keep the load and write the question for the athlete in the
   session's `why` instead: {"; ".join(REVIEW_TRIGGERS)}.
+  {checkout.render_gates(bundle.checkouts, bundle.block_start).rstrip().replace(chr(10), chr(10) + "  ")}
+  EVENING ROUTINE: the athlete does a 15-20 min routine at home on 4-5 nights ({"; ".join(EVENING_ROUTINE)}).
+  It lives on the check-out page, NOT in the plan: never write it as steps, and do not count it as load.
   WARM-UP RAMPS: every barbell, trap-bar, weighted pull-up/dip and dumbbell strength step carries
   `working_weight` + `implement` (barbell / trap_bar = total kg incl. the {BARBELL_KG:g} / {TRAP_BAR_KG:g} kg bar;
   belt = kg ADDED to bodyweight; plate_machine = kg of PLATES on a plate-loaded machine such as the leg
