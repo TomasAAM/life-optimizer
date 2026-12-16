@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Workout check-out</title>
-<meta name="claude:search" content="A phone-first workout check-out form. Pick a day, see the prescribed session, and record per exercise whether it was done as planned, reps left on the last set, technique, pain and effort, plus a free note. Like a training log or post-workout survey, with a strip of recent days and a save button.">
+<meta name="claude:search" content="A phone-first workout check-out form. Pick a day, see the prescribed session, and record per exercise whether it was done as planned, reps left on the last set, technique, pain and effort, plus a body check (soreness, where, pain at rest), an evening routine to tick off and a free note. Like a training log or post-workout survey, with a strip of recent days and a save button.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
 <style>
@@ -35,7 +35,13 @@ main{max-width:680px;margin:0 auto;padding:16px}
 .seg button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
 .seg button[aria-pressed=true]{background:var(--sup);border-color:var(--sup);color:var(--bg);font-weight:600}
 .seg.n10{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
-.seg.n10 button{padding:0}
+.seg.n10 button,.seg.n11 button{padding:0}
+.seg.n11{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+details{border:1px solid var(--line);border-radius:10px;margin:8px 0 0;padding:0 12px}
+summary{min-height:44px;display:flex;align-items:center;cursor:pointer;font-weight:600}
+details ol{margin:0 0 12px;padding-left:20px}
+details li{margin:4px 0}
+.rule{font-size:13px;color:var(--mut);margin:8px 0 0}
 input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
 textarea{min-height:96px;resize:vertical}
 button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
@@ -75,6 +81,10 @@ const PAIN = [["none", "None"], ["mild", "Mild"], ["stopped", "Stopped the lift"
 const WHERE = [["knee", "Knee"], ["back", "Back"], ["other", "Other"]];
 const CUT = [["no", "No"], ["yes", "Yes"]];
 const TEN = Array.from({ length: 10 }, (_, i) => [String(i + 1), String(i + 1)]);
+const ELEVEN = Array.from({ length: 11 }, (_, i) => [String(i), String(i)]);
+const BODY = [["none", "Nothing"], ["tight", "Tight"], ["pain", "Pain"]];
+const PLACES = [["knee", "Knee"], ["back", "Back"], ["glute", "Glute or hip"], ["calf", "Calf or Achilles"], ["shoulder", "Shoulder"], ["other", "Other"]];
+const ROUTINE = [["A", "Night A"], ["B", "Night B"], ["no", "Not tonight"]];
 
 const $ = (id) => document.getElementById(id);
 const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
@@ -86,7 +96,7 @@ const today = iso(new Date());
 const dates = [];
 for (let k = -7; k <= 6; k++) { const d = new Date(); d.setDate(d.getDate() + k); dates.push(iso(d)); }
 
-const S = { db: null, plans: {}, checks: {}, cur: today, form: null, dirty: false, ready: false, saving: false };
+const S = { db: null, plans: {}, checks: {}, routine: null, cur: today, form: null, dirty: false, ready: false, saving: false };
 
 function draftKey(date) { return "lod-checkout-draft-" + date; }
 function loadDraft(date) { try { return JSON.parse(localStorage.getItem(draftKey(date)) || "null"); } catch { return null; } }
@@ -96,7 +106,7 @@ function dropDraft(date) { try { localStorage.removeItem(draftKey(date)); } catc
 function blankForm(plan) {
   const items = {};
   for (const it of plan?.items || []) items[it.id] = { name: it.name, kind: it.kind, rx: it.rx || "" };
-  return { items, rpe: "", note: "", extra: [] };
+  return { items, rpe: "", note: "", extra: [], body: {} };
 }
 
 function formFor(date) {
@@ -108,13 +118,40 @@ function formFor(date) {
     base.items[it.id] = { name: it.name, kind: it.kind, rx: it.rx || "", ...(base.items[it.id] || {}) };
   }
   base.extra = base.extra || [];
+  base.body = base.body || {};
   return base;
 }
 
+function scopeOf(scope) {
+  if (scope === "session") return S.form;
+  if (scope === "body") return S.form.body;
+  return (S.form.items[scope] = S.form.items[scope] || {});
+}
+
 function seg(scope, key, label, opts, cls = "") {
-  const cur = scope === "session" ? S.form[key] : S.form.items[scope]?.[key];
+  const cur = scopeOf(scope)[key];
   const btns = opts.map(([v, t]) => `<button type="button" data-s="${esc(scope)}" data-k="${key}" data-v="${esc(v)}" aria-pressed="${cur === v}">${esc(t)}</button>`).join("");
   return `<div class="row" data-row="${key}"><span>${esc(label)}</span><div class="seg ${cls}" role="group" aria-label="${esc(label)}">${btns}</div></div>`;
+}
+
+function multi(key, label, opts) {
+  const cur = S.form.body[key] || [];
+  const btns = opts.map(([v, t]) => `<button type="button" data-m="${key}" data-v="${esc(v)}" aria-pressed="${cur.includes(v)}">${esc(t)}</button>`).join("");
+  return `<div class="row" data-row="${key}"><span>${esc(label)}</span><div class="seg" role="group" aria-label="${esc(label)}">${btns}</div></div>`;
+}
+
+function routineHtml() {
+  const r = S.routine;
+  if (!r?.nights?.length) return `<p class="rule">The routine appears here once it is set up.</p>`;
+  return r.nights.map((n) => `<details><summary>${esc(n.name)}</summary><ol>${(n.items || []).map((x) => `<li>${esc(x)}</li>`).join("")}</ol></details>`).join("")
+    + (r.rule ? `<p class="rule">${esc(r.rule)}</p>` : "");
+}
+
+function bodyVisibility() {
+  const el = $("body-check"); if (!el) return;
+  const on = S.form.body.state === "tight" || S.form.body.state === "pain";
+  el.querySelector('[data-row="where"]').hidden = !on;
+  el.querySelector('[data-row="rest"]').hidden = !on;
 }
 
 function itemHtml(it) {
@@ -154,6 +191,14 @@ function renderDay() {
     <h2>${esc(plan?.title || label)}</h2>
     <p class="sub">${esc(plan?.title ? label : "No prescribed session for this day. Add what you did below.")}</p>
     ${items.map(itemHtml).join("") || ""}
+    <article class="item" id="body-check">
+      <h3>Body check</h3>
+      ${seg("body", "state", "Anything sore, tight or painful?", BODY)}
+      ${multi("where", "Where", PLACES)}
+      ${seg("body", "rest", "Pain sitting still (0-10)", ELEVEN, "n11")}
+      ${seg("body", "routine", "Evening routine", ROUTINE)}
+      <div id="routine">${routineHtml()}</div>
+    </article>
     <article class="item">
       <h3>Whole session</h3>
       ${seg("session", "rpe", "How hard the day felt (1-10)", TEN, "n10")}
@@ -165,6 +210,7 @@ function renderDay() {
         <button type="button" class="add" id="add">Add a session</button></div>
     </article>`;
   for (const el of document.querySelectorAll(".item[data-id]")) applyVisibility(el);
+  bodyVisibility();
   if (S.dict) $("mic").hidden = false;
   updateBar();
 }
@@ -201,14 +247,24 @@ $("days").addEventListener("click", (e) => {
 });
 
 $("day").addEventListener("click", (e) => {
+  const m = e.target.closest("button[data-m]");
+  if (m) {
+    const { m: k, v } = m.dataset;
+    const cur = S.form.body[k] || [];
+    S.form.body[k] = cur.includes(v) ? cur.filter((x) => x !== v) : [...cur, v];
+    m.setAttribute("aria-pressed", String(S.form.body[k].includes(v)));
+    touch();
+    return;
+  }
   const b = e.target.closest("button[data-k]");
   if (b) {
     const { s, k, v } = b.dataset;
-    const target = s === "session" ? S.form : (S.form.items[s] = S.form.items[s] || {});
+    const target = scopeOf(s);
     target[k] = target[k] === v ? "" : v;
     for (const x of b.parentElement.children) x.setAttribute("aria-pressed", String(x.dataset.v === target[k]));
     const item = b.closest(".item[data-id]");
     if (item) applyVisibility(item);
+    if (s === "body") bodyVisibility();
     touch();
     return;
   }
@@ -300,6 +356,10 @@ renderDay();
     if (!snap.metadata.fromCache) gotPlans = true;
     if (S.ready && !S.dirty) { renderDays(); renderDay(); } else settle();
   }, fail);
+  db.doc("routine/current").onSnapshot((snap) => {
+    S.routine = snap.exists ? snap.data() : null;
+    const box = $("routine"); if (box) box.innerHTML = routineHtml();
+  }, () => {});
   db.collection("checkouts").where("date", ">=", from).onSnapshot((snap) => {
     S.checks = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
     if (!snap.metadata.fromCache) gotChecks = true;
