@@ -103,6 +103,22 @@ python -m plan.garmin_sync --apply --replace
   workouts whose session is gone, are only reported until `--replace` is passed.
   Workouts without the `LOD` prefix are never touched, and past dates are refused.
 
+### Workout check-out page
+
+After each session Tomás records how it actually went on a private, phone-first
+Claude artifact ("Workout check-out"; source in `checkout/index.html`): per lift,
+done as planned / changed / skipped, reps left on the last set, technique, pain
+and where; per run or station, effort and whether a cut rule was used; plus the
+day's effort and a free note (dictation where the device offers it). The page
+keeps its data in the artifact's own database, readable and writable only by its
+owner, so nothing from it lands in this public repo.
+
+- **Plan in:** after `plan.persist`, `python -m plan.checkout <monday>` prints one
+  `plan/<date>` document per session; Claude writes them to the artifact database.
+  Re-running after a re-persist replaces the day's document.
+- **Check-outs out:** each day is one `checkouts/<date>` document, which Claude
+  reads at the weekly review alongside Garmin.
+
 ## Recap: monthly stories and the yearly Wrapped
 
 The **Recap** tab shows each month as Instagram-style story cards, styled as a

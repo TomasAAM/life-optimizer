@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Workout check-out</title>
+<meta name="claude:search" content="A phone-first workout check-out form. Pick a day, see the prescribed session, and record per exercise whether it was done as planned, reps left on the last set, technique, pain and effort, plus a free note. Like a training log or post-workout survey, with a strip of recent days and a save button.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Inter:wght@400;500;600&display=swap">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111317);--ink:light-dark(#14161b,#eef0f4);--mut:light-dark(#5d6370,#a3a9b5);--line:light-dark(#e2e5ea,#2a2e36);--soft:light-dark(#f3f4f7,#1a1d23);--acc:#e8421c;--acc-ink:#ffffff;--sup:light-dark(#1d2a4d,#9fb3ff)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Inter,system-ui,sans-serif;overflow-x:clip;padding-bottom:96px}
+h1,h2,h3{font-family:"Barlow Condensed",Inter,sans-serif;font-weight:700;line-height:1.05;margin:0}
+header{background:var(--acc);color:var(--acc-ink);padding:18px 16px 14px}
+header h1{font-size:40px}
+header p{margin:4px 0 0;font-size:14px;opacity:.92}
+.days{display:flex;gap:8px;overflow-x:auto;padding:12px 16px;border-bottom:1px solid var(--line);scroll-snap-type:x proximity}
+.days button{flex:none;scroll-snap-align:center;width:64px;min-height:64px;border:1px solid var(--line);border-radius:12px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;padding:6px 4px;display:grid;justify-items:center;gap:2px}
+.days button b{font-family:"Barlow Condensed",sans-serif;font-size:22px;line-height:1}
+.days button i{font-style:normal;font-size:11px;color:var(--mut)}
+.days button.cur{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc) inset}
+.days button.done i{color:var(--acc);font-weight:600}
+main{max-width:680px;margin:0 auto;padding:16px}
+.status{font-size:14px;color:var(--mut);margin:0 0 12px}
+.day h2{font-size:32px}
+.day .sub{color:var(--mut);margin:4px 0 16px;font-size:14px}
+.item{border:1px solid var(--line);border-radius:14px;padding:14px;margin:0 0 12px}
+.item h3{font-size:24px}
+.rx{margin:2px 0 10px;color:var(--mut);font-size:14px}
+.row{margin:10px 0 0}
+.row>span{display:block;font-size:13px;color:var(--mut);margin:0 0 6px}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.seg button{min-height:44px;min-width:44px;padding:0 12px;border:1px solid var(--line);border-radius:10px;background:var(--soft);color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+.seg button[aria-pressed=true]{background:var(--sup);border-color:var(--sup);color:var(--bg);font-weight:600}
+.seg.n10{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.seg.n10 button{padding:0}
+input,textarea{width:100%;font:inherit;font-size:16px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:96px;resize:vertical}
+button:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.note{display:flex;gap:8px;align-items:flex-start}
+.mic{flex:none;width:48px;height:48px;border-radius:50%;border:1px solid var(--line);background:var(--soft);color:var(--ink);font:inherit;font-size:13px;cursor:pointer}
+.mic.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
+.partial{font-size:13px;color:var(--mut);min-height:1.2em;margin:4px 0 0}
+.extra{display:grid;gap:8px}
+.add{min-height:44px;border:1px dashed var(--line);border-radius:10px;background:none;color:var(--ink);font:inherit;cursor:pointer;width:100%}
+.bar{position:fixed;left:0;right:0;bottom:0;background:var(--bg);border-top:1px solid var(--line);padding:12px 16px calc(12px + env(safe-area-inset-bottom))}
+.bar div{max-width:680px;margin:0 auto;display:flex;gap:12px;align-items:center}
+.bar p{margin:0;flex:1;font-size:14px;color:var(--mut)}
+.save{min-height:48px;padding:0 28px;border:0;border-radius:12px;background:var(--acc);color:var(--acc-ink);font:inherit;font-weight:600;font-size:16px;cursor:pointer}
+.save:disabled{opacity:.45;cursor:default}
+[hidden]{display:none!important}
+.empty{border:1px dashed var(--line);border-radius:14px;padding:16px;color:var(--mut)}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Check-out</h1>
+  <p>How the session actually went. Under a minute, right after training.</p>
+</header>
+<nav class="days" id="days" aria-label="Days"></nav>
+<main>
+  <p class="status" id="status">Connecting to your saved check-outs…</p>
+  <section class="day" id="day"></section>
+</main>
+<div class="bar"><div><p id="saved">Not saved yet</p><button class="save" id="save" disabled>Save</button></div></div>
+<script>
+{
+const DONE = [["planned", "As planned"], ["changed", "Changed"], ["skipped", "Skipped"]];
+const RIR = [["0", "0"], ["1", "1"], ["2", "2"], ["3", "3"], ["4", "4"], ["5+", "5+"]];
+const TECH = [["solid", "Solid"], ["ok", "OK"], ["broke", "Broke down"]];
+const PAIN = [["none", "None"], ["mild", "Mild"], ["stopped", "Stopped the lift"]];
+const WHERE = [["knee", "Knee"], ["back", "Back"], ["other", "Other"]];
+const CUT = [["no", "No"], ["yes", "Yes"]];
+const TEN = Array.from({ length: 10 }, (_, i) => [String(i + 1), String(i + 1)]);
+
+const $ = (id) => document.getElementById(id);
+const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const pad = (n) => String(n).padStart(2, "0");
+const iso = (d) => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const parse = (s) => { const [y, m, d] = s.split("-").map(Number); return new Date(y, m - 1, d); };
+
+const today = iso(new Date());
+const dates = [];
+for (let k = -7; k <= 6; k++) { const d = new Date(); d.setDate(d.getDate() + k); dates.push(iso(d)); }
+
+const S = { db: null, plans: {}, checks: {}, cur: today, form: null, dirty: false, ready: false, saving: false };
+
+function draftKey(date) { return "lod-checkout-draft-" + date; }
+function loadDraft(date) { try { return JSON.parse(localStorage.getItem(draftKey(date)) || "null"); } catch { return null; } }
+function storeDraft() { try { localStorage.setItem(draftKey(S.cur), JSON.stringify(S.form)); } catch {} }
+function dropDraft(date) { try { localStorage.removeItem(draftKey(date)); } catch {} }
+
+function blankForm(plan) {
+  const items = {};
+  for (const it of plan?.items || []) items[it.id] = { name: it.name, kind: it.kind, rx: it.rx || "" };
+  return { items, rpe: "", note: "", extra: [] };
+}
+
+function formFor(date) {
+  const plan = S.plans[date];
+  const saved = S.checks[date];
+  const base = saved ? structuredClone(saved) : (loadDraft(date) || blankForm(plan));
+  base.items = base.items || {};
+  for (const it of plan?.items || []) {
+    base.items[it.id] = { name: it.name, kind: it.kind, rx: it.rx || "", ...(base.items[it.id] || {}) };
+  }
+  base.extra = base.extra || [];
+  return base;
+}
+
+function seg(scope, key, label, opts, cls = "") {
+  const cur = scope === "session" ? S.form[key] : S.form.items[scope]?.[key];
+  const btns = opts.map(([v, t]) => `<button type="button" data-s="${esc(scope)}" data-k="${key}" data-v="${esc(v)}" aria-pressed="${cur === v}">${esc(t)}</button>`).join("");
+  return `<div class="row" data-row="${key}"><span>${esc(label)}</span><div class="seg ${cls}" role="group" aria-label="${esc(label)}">${btns}</div></div>`;
+}
+
+function itemHtml(it) {
+  const f = S.form.items[it.id] || {};
+  const lift = it.kind === "lift";
+  const detail = lift
+    ? seg(it.id, "rir", "Reps left on the last set", RIR) + seg(it.id, "tech", "Technique", TECH) + seg(it.id, "pain", "Pain", PAIN) + seg(it.id, "where", "Where", WHERE)
+    : seg(it.id, "effort", "How hard it felt (1-10)", TEN, "n10") + (it.kind === "run" ? seg(it.id, "cut", "Cut rule used", CUT) : "");
+  return `<article class="item" data-id="${esc(it.id)}">
+    <h3>${esc(it.name)}</h3>${it.rx ? `<p class="rx">${esc(it.rx)}</p>` : ""}
+    ${seg(it.id, "status", "Done", DONE)}
+    <div class="row" data-row="actual"><span>What you actually did</span><input data-s="${esc(it.id)}" data-f="actual" value="${esc(f.actual || "")}" placeholder="e.g. 60 kg 3x6, or 30 min instead of 45"></div>
+    <div data-detail>${detail}</div>
+  </article>`;
+}
+
+function applyVisibility(el) {
+  const f = S.form.items[el.dataset.id] || {};
+  el.querySelector('[data-row="actual"]').hidden = f.status !== "changed";
+  el.querySelector("[data-detail]").hidden = f.status === "skipped";
+  const where = el.querySelector('[data-row="where"]');
+  if (where) where.hidden = !(f.pain === "mild" || f.pain === "stopped");
+}
+
+function extraHtml(x, i) {
+  return `<div class="extra" data-x="${i}"><input data-x="${i}" data-f="name" value="${esc(x.name || "")}" placeholder="Unplanned session, e.g. 20 min bike"><input data-x="${i}" data-f="note" value="${esc(x.note || "")}" placeholder="How it went"></div>`;
+}
+
+function renderDay() {
+  const plan = S.plans[S.cur];
+  S.form = formFor(S.cur);
+  S.dirty = false;
+  const d = parse(S.cur);
+  const label = d.toLocaleDateString(undefined, { weekday: "long", day: "numeric", month: "long" });
+  const items = plan?.items || [];
+  $("day").innerHTML = `
+    <h2>${esc(plan?.title || label)}</h2>
+    <p class="sub">${esc(plan?.title ? label : "No prescribed session for this day. Add what you did below.")}</p>
+    ${items.map(itemHtml).join("") || ""}
+    <article class="item">
+      <h3>Whole session</h3>
+      ${seg("session", "rpe", "How hard the day felt (1-10)", TEN, "n10")}
+      <div class="row"><span>Anything else: how it felt, what changed, why</span>
+        <div class="note"><textarea id="note" placeholder="Type, or use your keyboard's mic">${esc(S.form.note)}</textarea><button type="button" class="mic" id="mic" hidden aria-pressed="false">Mic</button></div>
+        <p class="partial" id="partial"></p>
+      </div>
+      <div class="row"><span>Unplanned sessions</span><div id="extras">${S.form.extra.map(extraHtml).join("")}</div>
+        <button type="button" class="add" id="add">Add a session</button></div>
+    </article>`;
+  for (const el of document.querySelectorAll(".item[data-id]")) applyVisibility(el);
+  if (S.dict) $("mic").hidden = false;
+  updateBar();
+}
+
+function renderDays() {
+  $("days").innerHTML = dates.map((ds) => {
+    const d = parse(ds);
+    const plan = S.plans[ds];
+    const done = !!S.checks[ds];
+    const tag = done ? "Done" : (plan ? "Planned" : (ds === today ? "Today" : "–"));
+    return `<button type="button" data-day="${ds}" class="${ds === S.cur ? "cur" : ""} ${done ? "done" : ""}" aria-current="${ds === S.cur ? "date" : "false"}">${esc(d.toLocaleDateString(undefined, { weekday: "short" }))}<b>${d.getDate()}</b><i>${tag}</i></button>`;
+  }).join("");
+  const cur = $("days").querySelector(".cur");
+  if (cur) cur.scrollIntoView({ inline: "center", block: "nearest" });
+}
+
+function updateBar() {
+  const saved = S.checks[S.cur];
+  $("save").disabled = !S.db || !S.ready || S.saving || !S.dirty;
+  if (S.saving) $("saved").textContent = "Saving…";
+  else if (S.dirty) $("saved").textContent = "Unsaved changes";
+  else if (saved?.savedAt) $("saved").textContent = "Saved " + new Date(saved.savedAt).toLocaleString(undefined, { weekday: "short", hour: "2-digit", minute: "2-digit" });
+  else $("saved").textContent = "Not saved yet";
+}
+
+function touch() { S.dirty = true; storeDraft(); updateBar(); }
+
+$("days").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-day]");
+  if (!b || b.dataset.day === S.cur) return;
+  S.cur = b.dataset.day;
+  renderDays();
+  renderDay();
+});
+
+$("day").addEventListener("click", (e) => {
+  const b = e.target.closest("button[data-k]");
+  if (b) {
+    const { s, k, v } = b.dataset;
+    const target = s === "session" ? S.form : (S.form.items[s] = S.form.items[s] || {});
+    target[k] = target[k] === v ? "" : v;
+    for (const x of b.parentElement.children) x.setAttribute("aria-pressed", String(x.dataset.v === target[k]));
+    const item = b.closest(".item[data-id]");
+    if (item) applyVisibility(item);
+    touch();
+    return;
+  }
+  if (e.target.id === "add") {
+    S.form.extra.push({ name: "", note: "" });
+    $("extras").insertAdjacentHTML("beforeend", extraHtml(S.form.extra.at(-1), S.form.extra.length - 1));
+    $("extras").lastElementChild.querySelector("input").focus();
+    touch();
+    return;
+  }
+  if (e.target.id === "mic") toggleMic();
+});
+
+$("day").addEventListener("input", (e) => {
+  const t = e.target;
+  if (t.id === "note") S.form.note = t.value;
+  else if (t.dataset.x !== undefined) S.form.extra[Number(t.dataset.x)][t.dataset.f] = t.value;
+  else if (t.dataset.s) (S.form.items[t.dataset.s] = S.form.items[t.dataset.s] || {})[t.dataset.f] = t.value;
+  else return;
+  touch();
+});
+
+$("save").addEventListener("click", async () => {
+  if (!S.db || S.saving) return;
+  const date = S.cur;
+  const body = structuredClone(S.form);
+  body.extra = body.extra.filter((x) => (x.name || "").trim() || (x.note || "").trim());
+  body.date = date;
+  body.plan = S.plans[date]?.title || null;
+  body.savedAt = new Date().toISOString();
+  S.saving = true; updateBar();
+  try {
+    await S.db.doc("checkouts/" + date).set(body);
+    S.checks[date] = body;
+    dropDraft(date);
+    S.dirty = false;
+    renderDays();
+  } catch (err) {
+    $("status").textContent = err?.code === "quota_exceeded" ? "The check-out store is full, so this was not saved." : "Could not save. Your answers are kept on this device; try again in a moment.";
+  } finally {
+    S.saving = false; updateBar();
+  }
+});
+
+async function toggleMic() {
+  const d = S.dict; const btn = $("mic");
+  if (!d) return;
+  if (btn.classList.contains("on")) { try { await d.stop(); } catch {} return; }
+  d.start().catch((err) => { if (err?.code === "not_granted" || err === "not_granted") { S.dict = null; btn.hidden = true; } });
+}
+
+function wireDictation(d) {
+  S.dict = d;
+  d.onState(({ state }) => { const b = $("mic"); if (!b) return; const on = state === "listening"; b.classList.toggle("on", on); b.setAttribute("aria-pressed", String(on)); if (!on) $("partial").textContent = ""; });
+  d.onPartial(({ text }) => { const p = $("partial"); if (p) p.textContent = text; });
+  d.onFinal(({ text }) => {
+    const ta = $("note"); if (!ta || !text) return;
+    ta.value = (ta.value ? ta.value.replace(/\s*$/, " ") : "") + text.trim();
+    S.form.note = ta.value; $("partial").textContent = ""; touch();
+  });
+  const b = $("mic"); if (b) b.hidden = false;
+}
+
+renderDays();
+renderDay();
+
+(async () => {
+  const claude = window.claude;
+  if (!claude?.use) { $("status").textContent = "Open this page on claude.ai to save check-outs."; return; }
+  claude.use("dictation").then((d) => { if (d) wireDictation(d); }).catch(() => {});
+  const db = await claude.use("db").catch(() => null);
+  if (!db) { $("status").textContent = "Saving is unavailable here. Sign in on claude.ai, or open the link in Chrome."; return; }
+  S.db = db;
+  const from = dates[0];
+  let gotPlans = false, gotChecks = false;
+  const timer = setTimeout(() => { if (!S.ready) $("status").textContent = "Your saved data can't be reached yet. It will appear when the connection answers."; }, 10000);
+  const settle = () => {
+    if (!(gotPlans && gotChecks)) return;
+    clearTimeout(timer);
+    S.ready = true;
+    $("status").textContent = "";
+    $("status").hidden = true;
+    renderDays();
+    if (!S.dirty) renderDay(); else updateBar();
+  };
+  const fail = (err) => { clearTimeout(timer); $("status").hidden = false; $("status").textContent = err?.code === "revoked" ? "This page lost its connection to the saved data." : "Your saved data could not be loaded."; };
+  db.collection("plan").where("date", ">=", from).onSnapshot((snap) => {
+    S.plans = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
+    if (!snap.metadata.fromCache) gotPlans = true;
+    if (S.ready && !S.dirty) { renderDays(); renderDay(); } else settle();
+  }, fail);
+  db.collection("checkouts").where("date", ">=", from).onSnapshot((snap) => {
+    S.checks = Object.fromEntries(snap.docs.map((d) => [d.id, d.data()]));
+    if (!snap.metadata.fromCache) gotChecks = true;
+    if (S.ready && !S.dirty && !S.saving) { renderDays(); renderDay(); } else settle();
+  }, fail);
+})();
+}
+</script>
+</body>
+</html>
