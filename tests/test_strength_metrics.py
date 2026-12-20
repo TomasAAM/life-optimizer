@@ -264,7 +264,7 @@ class TestLoadChecks:
     ) -> None:
         # Pinned so the test does not move every time the live config is updated.
         monkeypatch.setitem(
-            config.ATHLETE_LOADS, "trap_bar_deadlift", "130 kg for top triples @ RPE 8"
+            config.HISTORICAL_LOADS_KG, "trap_bar_deadlift", 130.0
         )
         raw = _sets([
             {"activity_id": 3, "set_index": 0, "category": "DEADLIFT",
@@ -281,7 +281,7 @@ class TestLoadChecks:
         self, activities: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         # Pinned so the test does not move every time the live config is updated.
-        monkeypatch.setitem(config.ATHLETE_LOADS, "back_squat", "100 kg for sets of 5")
+        monkeypatch.setitem(config.HISTORICAL_LOADS_KG, "back_squat", 100.0)
         raw = _sets([{"activity_id": 3, "set_index": 0, "weight_kg": 100.0}])
         checks = {c.lift: c for c in sm.load_checks(sm.prepare_sets(raw, activities), _TODAY)}
         assert not checks["back_squat"].is_stale
@@ -290,7 +290,7 @@ class TestLoadChecks:
         self, activities: pd.DataFrame, monkeypatch: pytest.MonkeyPatch
     ) -> None:
         """Garmin files the leg press under SQUAT; its plate load is not a squat."""
-        monkeypatch.setitem(config.ATHLETE_LOADS, "back_squat", "100 kg for sets of 5")
+        monkeypatch.setitem(config.HISTORICAL_LOADS_KG, "back_squat", 100.0)
         raw = _sets([
             {"activity_id": 3, "set_index": 0, "weight_kg": 100.0},
             {"activity_id": 3, "set_index": 2, "exercise_name": "LEG_PRESS", "weight_kg": 121.5},

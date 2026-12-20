@@ -1,8 +1,8 @@
 """Seed the ``training_zones`` table from the athlete's current LT2 anchor.
 
 Z3-Z5 are anchored on LT2. The Endurance ceiling is LT1, which has no lab or
-HRV measurement: it is the athlete's talk-test estimate (see ``_LT1_HR``). The current
-values are embedded as ``_SEED_ZONES`` so the dashboard DB has authoritative
+HRV measurement: it is the athlete's talk-test estimate (see ``LT1_HR``). The current
+values are embedded as ``SEED_ZONES`` so the dashboard DB has authoritative
 zones without depending on the garmin-pipeline filesystem.
 :func:`load_from_results_json` refreshes them from a garmin-pipeline
 ``results_<date>.json`` after a new lab test.
@@ -56,8 +56,8 @@ _PROJECT_ROOT = Path(__file__).parent.parent
 #
 # pace_low = slower bound (s/km), pace_high = faster bound; None = open.
 _SOURCE_TEST_DATE = "2026-09-22"
-_LT2_HR = 178
-_LT2_PACE_S = pace_to_seconds("4:10")
+LT2_HR = 178
+LT2_PACE_S = pace_to_seconds("4:10")
 
 # LT1, set 2026-09-24 from the athlete's talk test: at 145 bpm full sentences
 # stop and the athlete has to slow down. Easy runs had averaged 128-140 bpm,
@@ -66,10 +66,10 @@ _LT2_PACE_S = pace_to_seconds("4:10")
 # @ 136 on the flat, 5:33/km @ 140 on the 16 km long run) and are only a
 # guide: HR governs easy days. The Recovery ceiling (130) is where recovery
 # jogs sit (128-131 bpm).
-_LT1_HR = 145
-_LT1_PACE_S = pace_to_seconds("5:25")
+LT1_HR = 145
+LT1_PACE_S = pace_to_seconds("5:25")
 
-_SEED_ZONES: list[dict[str, Any]] = [
+SEED_ZONES: list[dict[str, Any]] = [
     {
         "zone_index": 1, "zone_name": "Recovery",
         "hr_low": None, "hr_high": 130,
@@ -77,23 +77,23 @@ _SEED_ZONES: list[dict[str, Any]] = [
     },
     {
         "zone_index": 2, "zone_name": "Endurance",
-        "hr_low": 130, "hr_high": _LT1_HR,
-        "pace_low_s_per_km": pace_to_seconds("6:10"), "pace_high_s_per_km": _LT1_PACE_S,
+        "hr_low": 130, "hr_high": LT1_HR,
+        "pace_low_s_per_km": pace_to_seconds("6:10"), "pace_high_s_per_km": LT1_PACE_S,
     },
     {
         "zone_index": 3, "zone_name": "Tempo",
-        "hr_low": _LT1_HR, "hr_high": 166,
-        "pace_low_s_per_km": _LT1_PACE_S, "pace_high_s_per_km": pace_to_seconds("4:27"),
+        "hr_low": LT1_HR, "hr_high": 166,
+        "pace_low_s_per_km": LT1_PACE_S, "pace_high_s_per_km": pace_to_seconds("4:27"),
     },
     {
         "zone_index": 4, "zone_name": "Threshold",
-        "hr_low": 166, "hr_high": 178,
-        "pace_low_s_per_km": pace_to_seconds("4:27"), "pace_high_s_per_km": pace_to_seconds("4:10"),
+        "hr_low": 166, "hr_high": LT2_HR,
+        "pace_low_s_per_km": pace_to_seconds("4:27"), "pace_high_s_per_km": LT2_PACE_S,
     },
     {
         "zone_index": 5, "zone_name": "VO2max",
-        "hr_low": 178, "hr_high": None,
-        "pace_low_s_per_km": pace_to_seconds("4:10"), "pace_high_s_per_km": None,
+        "hr_low": LT2_HR, "hr_high": None,
+        "pace_low_s_per_km": LT2_PACE_S, "pace_high_s_per_km": None,
     },
 ]
 
@@ -176,7 +176,7 @@ def seed(supabase: Client | None = None, rows: list[dict[str, Any]] | None = Non
     supabase : supabase.Client, optional
         Authenticated client; created from the environment when omitted.
     rows : list of dict, optional
-        Zone rows to upsert; defaults to the embedded ``_SEED_ZONES``.
+        Zone rows to upsert; defaults to the embedded ``SEED_ZONES``.
 
     Returns
     -------
@@ -186,12 +186,12 @@ def seed(supabase: Client | None = None, rows: list[dict[str, Any]] | None = Non
     supabase = supabase or _get_client()
     if rows is None:
         rows = _rows_from_zones(
-            _SEED_ZONES,
+            SEED_ZONES,
             source_test_date=_SOURCE_TEST_DATE,
-            lt2_hr=_LT2_HR,
-            lt2_pace_s=_LT2_PACE_S,
-            lt1_hr=_LT1_HR,
-            lt1_pace_s=_LT1_PACE_S,
+            lt2_hr=LT2_HR,
+            lt2_pace_s=LT2_PACE_S,
+            lt1_hr=LT1_HR,
+            lt1_pace_s=LT1_PACE_S,
         )
     supabase.table("training_zones").upsert(rows, on_conflict="zone_index").execute()
     logger.info("Seeded %d training zones (source test %s)", len(rows), rows[0]["source_test_date"])

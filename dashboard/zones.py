@@ -32,6 +32,7 @@ from dataclasses import dataclass
 import plotly.graph_objects as go
 
 from dashboard import theme
+from plan import zones as anchors
 
 # Common bpm axis for the band chart (covers easy through maximal for this athlete).
 _AXIS_MIN = 100
@@ -41,7 +42,8 @@ _AXIS_MAX = 200
 _ZONE_COLORS = ["#16a34a", "#84cc16", "#eab308", "#f97316", "#dc2626"]
 
 # The working anchor (LT2) — also drawn as a reference line.
-WORKING_LT2_HR = 178
+WORKING_LT2_HR = anchors.LT2_HR
+WORKING_LT1_HR = anchors.LT1_HR
 
 
 @dataclass(frozen=True)
@@ -68,13 +70,10 @@ class ZoneSystem:
 WORKING = ZoneSystem(
     name="Working (field-anchored)",
     source="Pace-HR curve + two 10 km races + 2026-08-11 TT (HR half); talk-test LT1",
-    anchor="LT2 ≈ 178 bpm · LT1 ≈ 145 bpm",
+    anchor=f"LT2 ≈ {WORKING_LT2_HR} bpm · LT1 ≈ {WORKING_LT1_HR} bpm",
     zones=[
-        Zone("Z1 Recovery", None, 130),
-        Zone("Z2 Endurance", 130, 145),
-        Zone("Z3 Tempo", 145, 166),
-        Zone("Z4 Threshold", 166, 178),
-        Zone("Z5 VO2max", 178, None),
+        Zone(f"Z{row['zone_index']} {row['zone_name']}", row["hr_low"], row["hr_high"])
+        for row in anchors.SEED_ZONES
     ],
 )
 
@@ -212,7 +211,7 @@ _PACE_AXIS_FAST = 210  # 3:30/km
 _PACE_COLORS = ["#16a34a", "#84cc16", "#eab308", "#f97316", "#dc2626"]
 
 # The working threshold pace (LT2), drawn as a reference line.
-WORKING_LT2_PACE_S = 250  # 4:10/km
+WORKING_LT2_PACE_S = anchors.LT2_PACE_S
 
 
 def pace_seconds(pace: str) -> int:
@@ -250,13 +249,11 @@ class PaceSystem:
 
 WORKING_PACE = PaceSystem(
     name="Working (field-anchored)",
-    source="LT2 pace ≈ 4:10/km · LT1 ≈ 5:25/km (guide only)",
+    source=f"LT2 pace ≈ {format_pace(WORKING_LT2_PACE_S)}/km · LT1 pace is a guide",
     zones=[
-        PaceZone("Z1 Recovery", None, pace_seconds("6:10")),
-        PaceZone("Z2 Endurance", pace_seconds("6:10"), pace_seconds("5:25")),
-        PaceZone("Z3 Tempo", pace_seconds("5:25"), pace_seconds("4:27")),
-        PaceZone("Z4 Threshold", pace_seconds("4:27"), pace_seconds("4:10")),
-        PaceZone("Z5 VO2max", pace_seconds("4:10"), None),
+        PaceZone(f"Z{row['zone_index']} {row['zone_name']}",
+                 row["pace_low_s_per_km"], row["pace_high_s_per_km"])
+        for row in anchors.SEED_ZONES
     ],
 )
 

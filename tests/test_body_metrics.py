@@ -235,10 +235,10 @@ class TestRelativeStrength:
     ) -> None:
         # Pinned so the test does not move every time the live config is updated.
         monkeypatch.setitem(
-            config.ATHLETE_LOADS, "back_squat", "100 kg for triples @ RPE ~8"
+            config.HISTORICAL_LOADS_KG, "back_squat", 100.0
         )
         monkeypatch.setitem(
-            config.ATHLETE_LOADS, "trap_bar_deadlift", "130 kg for top triples @ RPE 8"
+            config.HISTORICAL_LOADS_KG, "trap_bar_deadlift", 130.0
         )
         ratios = {r.lift: r for r in bm.relative_strength(80.0)}
         assert ratios["back_squat"].load_kg == 100.0

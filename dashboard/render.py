@@ -37,6 +37,8 @@ _PHASE_COLOR = {
 # carry a CSS class instead of an inline colour — an inline style cannot answer
 # ``prefers-color-scheme``, and these need a different tint per scheme.
 _STATUS_CLASS = {
+    "over": "s-partial", "unknown": "s-upcoming",
+    "modified": "s-done", "moved": "s-done",
     "done": "s-done", "partial": "s-partial", "swapped": "s-swapped",
     "missed": "s-missed", "upcoming": "s-upcoming", "rest": "s-rest",
 }
@@ -412,8 +414,8 @@ def _snapshot_cards(snapshot: ReadinessSnapshot) -> str:
     cards = [
         ("Fitness (CTL)", f"{snapshot.ctl:.1f}", "42-day load average"),
         ("Fatigue (ATL)", f"{snapshot.atl:.1f}", "7-day load average"),
-        ("Form (TSB)", f"{snapshot.tsb:+.1f}", snapshot.tsb_label),
-        ("HRV last night", hrv_text, f"status: {hrv_status}"),
+        ("Load balance (TSB)", f"{snapshot.tsb:+.1f}", "Based on synced activities only"),
+        ("Latest HRV", hrv_text, f"status: {hrv_status}"),
     ]
     items = "".join(
         f"""
@@ -845,6 +847,7 @@ def render_html(
     strength_html: str = "",
     source_status: pd.DataFrame | None = None,
     recap_html: str = "",
+    objectives_html: str = "",
 ) -> str:
     """Assemble the full HTML document.
 
@@ -951,6 +954,7 @@ def render_html(
   </div>
 
   <div class="tab-panel active" id="tab-plan">
+    {objectives_html}
     {plan_html}
   </div>
 
@@ -982,27 +986,18 @@ def render_html(
     <div class="callout">{zones.example_hr_callout(165)}</div>
     <div class="panel">{zones_chart_html}</div>
     <div class="panel">{zones.zone_table_html()}</div>
-    <p class="note">Your <strong>Working</strong> zones are anchored on
-    LT2 ≈ {zones.WORKING_LT2_HR} bpm, re-derived on 2026-09-22: your own pace-HR
-    curve gives 4:10/km at 178 bpm from either end, and two ~40 min 10 km races
-    (avg HR 183 and 181) plus the 2026-08-11 time trial (179.6) put threshold HR at
-    ~178-180. This supersedes the 2026-09-06 anchor (175 bpm) and the 2026-06-19
-    lactate test (LT2 ≈ 163 bpm), which your training log contradicted — easy runs
-    at 130-140 bpm are impossible if 163 is threshold. The Endurance ceiling is
-    LT1 ≈ 145 bpm, your talk-test estimate from 2026-09-24: above it full sentences
-    stop, so easy runs stay at or below 145. <strong>Garmin</strong> is the zone
-    set stored on your watch account. It was moved from the retired LTHR 163 to
-    these working zones on 2026-09-22 and to the LT1 easy floors on 2026-09-24,
-    so the rows should match; if they
-    ever differ, Garmin has overwritten the account and the watch's zone alerts no
-    longer follow the plan.</p>
+    <p class="note">Working LT2 ≈ {zones.WORKING_LT2_HR} bpm is a field estimate
+    from September 2026. The conversational ceiling of {zones.WORKING_LT1_HR} bpm
+    comes from a talk test. Both are provisional. The Garmin comparison is the
+    last recorded profile from September 24, 2026. Verify live watch settings
+    separately before changing zones.</p>
 
     <h2 style="margin-top:28px">Pace zones</h2>
     <div class="callout">{zones.example_pace_callout("4:30")}</div>
     <div class="panel">{pace_chart_html}</div>
     <div class="panel">{zones.pace_table_html()}</div>
     <p class="note">Pace zones come from the same anchor (threshold pace
-    ≈ {zones.format_pace(zones.WORKING_LT2_PACE_S)}/km); the 5:25/km LT1 pace is
+    ≈ {zones.format_pace(zones.WORKING_LT2_PACE_S)}/km); the LT1 pace is
     read off easy runs and is only a guide, so HR governs easy days. There is nothing to compare
     them against: <strong>Garmin</strong> does not publish running pace zones for
     this athlete. The anchor is still an inference from races and training data;

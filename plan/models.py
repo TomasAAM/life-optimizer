@@ -9,6 +9,7 @@ Keeping the shape flat (no free-form dicts) makes validation reliable.
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal, Optional, Self
 
 from pydantic import BaseModel, Field, model_validator
@@ -92,6 +93,9 @@ class Step(BaseModel):
     )
     # Machine-readable working weight, read by plan.warmup to derive the warm-up
     # ramp the card shows. ``load`` stays the human-facing text.
+    station_id: str | None = None
+    lift_id: str | None = None
+    load_action: Literal["repeat", "reduce", "progress", "technique"] | None = None
     working_weight: Optional[float] = Field(
         default=None, gt=0,
         description="Working weight of a strength step: total kg on a barbell or trap "
@@ -183,6 +187,7 @@ class Step(BaseModel):
 class PlannedSession(BaseModel):
     """A single prescribed session within the week."""
 
+    race_day: bool = False
     day: DayName
     session_type: SessionType
     title: str = Field(description="Short session title, e.g. 'Threshold 4x8min'.")
@@ -262,12 +267,12 @@ class PlannedWeek(BaseModel):
 class PlannedBlock(BaseModel):
     """A multi-week training block: an ordered list of planned weeks.
 
-    Week starts are not carried in the JSON — they are assigned deterministically
-    on persist from the block's first Monday (week ``i`` starts ``block_start +
-    7*i``), so the generator only has to order the weeks correctly, never compute
-    dates. ``weeks`` runs from the first week of the block to the last, in order.
+    Drafts can be read without dates for legacy rendering. Publication requires
+    an explicit Monday and division.
     """
 
+    block_start: date | None = None
+    division: str | None = None
     weeks: list[PlannedWeek] = Field(
         description="The block's weeks in chronological order (first week first). "
         "Each is a full PlannedWeek; the number of weeks matches the block length "

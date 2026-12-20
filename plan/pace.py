@@ -150,10 +150,7 @@ def reference_easy_pace(
 
 
 def easy_minutes(km: float, pace_s_per_km: int, round_to_min: int = 5) -> int:
-    """Convert planned easy km into prescribed minutes, rounded up.
-
-    Rounding up rather than to the nearest step keeps the conversion from
-    shaving volume off the planned km.
+    """Convert planned easy km into prescribed minutes, rounded to the nearest step.
 
     Parameters
     ----------
@@ -162,7 +159,7 @@ def easy_minutes(km: float, pace_s_per_km: int, round_to_min: int = 5) -> int:
     pace_s_per_km : int
         Reference easy pace in seconds per km.
     round_to_min : int, default 5
-        Step the minutes are rounded up to.
+        Step the minutes are rounded to.
 
     Returns
     -------
@@ -172,10 +169,9 @@ def easy_minutes(km: float, pace_s_per_km: int, round_to_min: int = 5) -> int:
     Examples
     --------
     >>> easy_minutes(9, 345)
-    55
+    50
     >>> easy_minutes(16, 345)
-    95
+    90
     """
     minutes = km * pace_s_per_km / 60.0
-    # Guard float noise so an exact multiple (e.g. 60.000000001) is not pushed a step up.
-    return int(math.ceil(round(minutes, 6) / round_to_min) * round_to_min)
+    return int(math.floor(minutes / round_to_min + 0.5) * round_to_min)

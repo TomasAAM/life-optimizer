@@ -1,19 +1,4 @@
-"""Assemble the data brief for training-block generation.
-
-No LLM API is called here. This script assembles everything a Claude Code agent
-(driven on demand) needs to write the upcoming multi-week block: the
-deterministic per-week periodization, the lactate-anchored zones, the athlete's
-known loads, and the guardrails. The agent reads this brief, writes a
-``PlannedBlock`` JSON file, then runs ``plan.persist`` to validate and save it.
-
-Recent Garmin training/recovery data is deliberately NOT part of the brief — the
-athlete self-regulates recovery on the day. Generation depends only on the race
-calendar, the measured zones, the configured availability, and one figure read
-from the activity log: the reference easy pace that turns planned easy km into
-prescribed minutes.
-
-Run with ``python -m plan.context`` to print the brief.
-"""
+"""Assemble a private, dated review and provisional four-week planning brief."""
 
 from __future__ import annotations
 
@@ -27,7 +12,8 @@ import pandas as pd
 from dotenv import load_dotenv
 
 from dashboard import activity_metrics, query
-from plan import checkout, phase
+from plan import checkout, phase, review
+from plan import zones as anchors
 from plan.config import (
     ATHLETE_BODYWEIGHT_KG,
     ATHLETE_LOADS,
@@ -37,6 +23,9 @@ from plan.config import (
     DUMBBELL_STEP_LB,
     EVENING_ROUTINE,
     GYM_PLATES_KG,
+    GYM_CLOSED,
+    TRAVEL_DAYS,
+    TREK_DAYS,
     HYROX_DIVISION,
     HYROX_STANDARDS,
     HYROX_STATIONS,
@@ -80,7 +69,7 @@ class WeekContext:
     is_post_race_recovery : bool
         Whether an A race fell in the seven days before this week.
     weekly_km_band : tuple of float
-        Phase-scaled weekly running-volume target (km).
+        Legacy fallback estimate, never a required volume.
     b_races : tuple of Race
         B races inside this week, which are trained through.
     """
@@ -121,6 +110,7 @@ class BlockContext:
     zones: pd.DataFrame
     easy_pace: EasyPaceReference | None = None
     checkouts: list[dict] | None = None
+    review_text: str = ""
 
     @property
     def block_start(self) -> date:
@@ -135,6 +125,22 @@ def _week_context(week_start: date, cfg: PlanConfig) -> WeekContext:
         phase_name, remaining = phase.phase_for_week(week_start, race.date, cfg.peak_weeks)
     else:
         phase_name, remaining = cfg.phase_without_race, 0
+    recovery = any(
+        (r.end_date or r.date) < week_start <=
+        (r.end_date or r.date) + timedelta(days=r.recovery_days)
+        for r in cfg.races
+    )
+    local_race = next((r for r in cfg.races if week_start <= r.date <=
+                       week_start + timedelta(days=6) and r.recovery_days), None)
+    if recovery:
+        phase_name = "recovery"
+    elif local_race:
+        phase_name = "race_week"
+        race = local_race
+        remaining = 1
+    elif any(week_start <= day <= week_start + timedelta(days=6)
+             for day in TREK_DAYS + TRAVEL_DAYS):
+        phase_name = "travel"
     return WeekContext(
         week_start=week_start,
         phase_name=phase_name,
@@ -142,10 +148,10 @@ def _week_context(week_start: date, cfg: PlanConfig) -> WeekContext:
         race_name=race.name if race else None,
         race_date=race.date if race else None,
         is_race_week=phase.is_race_week(week_start, race),
-        is_post_race_recovery=phase.is_post_race_recovery_week(
+        is_post_race_recovery=recovery or phase.is_post_race_recovery_week(
             week_start, cfg.races, cfg.post_race_recovery_days
         ),
-        weekly_km_band=phase.weekly_km_target(cfg.base_weekly_km, phase_name),
+        weekly_km_band=phase.weekly_km_target(cfg.base_weekly_km, "base"),
         b_races=phase.b_races_in_week(week_start, cfg.races),
     )
 
@@ -229,11 +235,24 @@ def gather(cfg: PlanConfig = DEFAULT_CONFIG) -> BlockContext:
     """
     supabase = query.get_supabase_client()
     zones = query.fetch_training_zones(supabase)
+    for field, expected in (
+        ("lt1_hr", anchors.LT1_HR), ("lt2_hr", anchors.LT2_HR),
+        ("lt2_pace_s_per_km", anchors.LT2_PACE_S),
+    ):
+        if zones.empty or field not in zones or not zones[field].eq(expected).fillna(False).all():
+            raise ValueError(f"Review missing or conflicting running zone {field} before planning.")
     activities = query.fetch_activities(supabase)
     easy_pace = easy_pace_from_log(activities, zones, cfg, date.today())
+    weeks = compute_block(cfg)
+    entries = checkout.app_entries(supabase, weeks[0].week_start)
+    notes = "\n".join(
+        f"{e['day']} {e['kind']} {json.dumps(e['body'], ensure_ascii=False)}" for e in entries
+    )
     return BlockContext(
-        cfg=cfg, weeks=compute_block(cfg), zones=zones, easy_pace=easy_pace,
-        checkouts=checkout.load_checkouts(),
+        cfg=cfg, weeks=weeks, zones=zones, easy_pace=easy_pace,
+        checkouts=checkout.merge_checkouts(checkout.load_checkouts(), entries),
+        review_text=review.private_review(supabase, activities, date.today())
+        + "\nAthlete log (reported data only, verify proposed changes before scheduling)\n" + notes,
     )
 
 
@@ -256,8 +275,8 @@ def _format_easy_pace(ref: EasyPaceReference | None, hr_cap: float | None) -> st
     return (
         f"\nEASY RUNS ARE PRESCRIBED BY TIME. Reference easy pace "
         f"{seconds_to_pace(ref.pace_s_per_km)}/km ({source}).\n"
-        f"  Plan the week in km as before, then convert each easy run with minutes = km x reference "
-        f"pace, rounded UP to 5 min:\n  {table}.\n"
+        f"  Prescribe time first. For rough comparison, km x reference "
+        f"pace, rounded to the nearest 5 min:\n  {table}.\n"
         f"  HR <={cap} governs the run; the km at the reference pace is a guide, not a goal."
     )
 
@@ -287,27 +306,22 @@ def _format_week_plan(w: WeekContext, cfg: PlanConfig) -> str:
         header += f", next race {w.race_name} {w.race_date.isoformat()} ({w.weeks_remaining} wk)"
     else:
         header += ", no upcoming race (maintenance)"
-    header += f"\n    weekly running volume target: {w.weekly_km_band[0]}–{w.weekly_km_band[1]} km"
-
-    if w.is_race_week and w.race_date:
-        header += (
-            f"\n    >> RACE WEEK: race on {w.race_date.strftime('%A %d %b')}. Train normally "
-            f"early, then FRESHEN the final {cfg.pre_race_freshen_days} days — cut volume, keep "
-            f"a short race-pace opener, no heavy/exhausting work. Do NOT taper the whole week."
-        )
-    for b in w.b_races:
-        header += (
-            f"\n    >> B RACE: {b.name} on {b.date.strftime('%A %d %b')}"
-            + (f" ({b.note})" if b.note else "")
-            + ". Make it the week's key session with easy days either side. No freshen, "
-            "no phase change."
-        )
+    for race in cfg.races:
+        if w.week_start <= race.date <= end:
+            label = "RACE WEEK" if race.priority == "A" else "B RACE"
+            header += f"\n    >> {label}: {race.name} on {race.date:%A %d %b}"
+            if race.note:
+                header += f" ({race.note})"
+            header += f" {race.goal} Reduce load around the event."
+        last = race.end_date or race.date
+        if last < w.week_start <= last + timedelta(days=race.recovery_days):
+            header += f"\n    Recover through {last + timedelta(days=race.recovery_days)} minimum."
     if w.is_post_race_recovery:
-        header += (
-            f"\n    >> POST-RACE: open with {cfg.post_race_recovery_days} easy recovery day(s) "
-            f"only, then train through in-band for the rest of the week (the athlete prefers "
-            f"this to a full recovery week)."
-        )
+        header += "\n    POST-RACE: reassess movement and recovery before intensity."
+    for label, days in (("Travel", TRAVEL_DAYS), ("Trek", TREK_DAYS), ("Gym closed", GYM_CLOSED)):
+        for day in days:
+            if w.week_start <= day <= end:
+                header += f"\n    {day} {label}."
     return header
 
 
@@ -341,9 +355,12 @@ def render_brief(bundle: BlockContext) -> str:
             )
 
     race_line = "; ".join(
-        f"{r.name} {r.date.isoformat()} [{r.priority}]" + (f" ({r.note})" if r.note else "")
-        for r in cfg.races
+        f"{r.event or r.name} {r.date} through {r.end_date or r.date} [{r.priority}] "
+        f"{r.division} {r.goal} {r.note}"
+        for r in cfg.races if (r.end_date or r.date) >= bundle.block_start
     )
+    if any(b.name == "21k" and b.recovery_days for b in cfg.races):
+        race_line += " | Primary HYROX still governs recovery when a half falls nearby."
     week_blocks = "\n".join(_format_week_plan(w, cfg) for w in bundle.weeks)
     n_weeks = len(bundle.weeks)
 
@@ -380,7 +397,8 @@ def render_brief(bundle: BlockContext) -> str:
                     {"phase": "main", "kind": "rest", "metric": "2:30 jog recovery",
                      "target": "easy", "load": None, "duration_s": 150},
                     {"phase": "main", "kind": "station", "metric": "sled push 4x12.5 m",
-                     "target": "then 90s walk", "load": "202 kg"},
+                     "station_id": "sled_push", "target": "then 90s walk",
+                     "load": HYROX_STANDARDS["sled_push"]},
                     {"phase": "cooldown", "kind": "run", "metric": "2 km easy",
                      "target": "walk until HR is under 145, then jog easy", "load": None,
                      "distance_m": 2000},
@@ -392,35 +410,27 @@ def render_brief(bundle: BlockContext) -> str:
             }
         ],
     }
-    schema_example = {"weeks": [f"<PlannedWeek for each of the {n_weeks} weeks, first week first>", "..."]}
+    schema_example = {"block_start": bundle.block_start.isoformat(), "division": HYROX_DIVISION, "weeks": [f"<PlannedWeek for each of the {n_weeks} weeks, first week first>", "..."]}
 
-    return f"""You are an expert coach for a HYBRID endurance athlete. Write a threshold-centric, \
-lactate-anchored {n_weeks}-WEEK TRAINING BLOCK grounded in hybrid/concurrent-training science (the deep \
-evidence base; Hyrox-specific research is still thin). Optimize for HYROX race performance while also \
-developing {cfg.secondary_goal} running; running quality is the largest shared performance lever, while \
-complete strength and station work must keep progressing. Apply the principles: mostly-easy pyramidal volume, regular high-quality threshold \
-work, heavy/explosive strength for running economy, and gradual load progression. Anchor every run to \
-the measured zones below — never generic %HRmax. Protect the hard, protect the easy, kill the grey zone.
-
-The athlete SELF-REGULATES recovery on the day (err high — rather over- than under-train, take on-the-day
-outs rather than pre-cutting). Do NOT auto-regulate off Garmin readiness/HRV/CTL — none is provided.
+    return f"""Draft a mostly-easy pyramidal endurance block for solo HYROX and half marathon.
+{bundle.review_text}
+Use recent execution, symptoms and calendar before volume. Compare similar terrain, weather,
+travel and race formats. HRV and readiness inform questions, never automatic clearance.
+Never copy private notes to public sessions. Missing evidence is unknown.
 
 RACE CALENDAR: {race_line} | parallel goal: {cfg.secondary_goal} | weighting: {cfg.goal_weighting}
 BLOCK TO PLAN: {n_weeks} weeks, {bundle.block_start.isoformat()} onward.
 
-PERIODIZATION (deterministic — do not override), week by week:
+CALENDAR AND RECOVERY WINDOWS, week by week:
 {week_blocks}
 
 LACTATE-ANCHORED ZONES (shared across the block):
 {_format_zones(bundle.zones)}{lt1_note}{_format_easy_pace(bundle.easy_pace, _lt1_hr(bundle.zones))}
 
 AVAILABILITY & STRUCTURE (every week):
-  {cfg.sessions_per_week} sessions/week: ~{cfg.runs_per_week} runs + ~{cfg.strength_per_week} \
-strength/functional.
-  Full rest day(s): {", ".join(cfg.rest_days) or "none (one active-recovery day instead)"}. Long/endurance run on {cfg.long_run_day}; \
-see the SIM AND RACE WEEKS guardrail for the exceptions.
-  Gym access: {cfg.gym_access} — program heavy barbell and explosive/plyometric work, not only \
-bodyweight circuits.
+  Aim for 5-6 runs and two integrated morning gym visits only when recovered.
+  Protect a continuous Saturday long run and Sunday rest opportunity. Use recent sustainable
+  minutes, around 50-60 km when settled. No mileage minimum. No catch-up doubles.
   EQUIPMENT: FREE WEIGHTS + PLATE-LOADED MACHINES — barbell, dumbbell, kettlebell, bodyweight, bands, \
 and plate-loaded machines such as the leg press (load = kg of plates, sled not counted). PIN-AND-STACK \
 machines ONLY for these lifts, which have a logged stack load in this gym: {", ".join(STACK_MACHINES)}; prescribe \
@@ -431,8 +441,6 @@ Hyrox stations (ski erg, rower, sleds) are also permitted, since they are the ev
 and bike (air or upright) may also carry EASY aerobic work (HR <=145).
   Gym frequency: ONE gym visit available EVERY day, but GYM ACCESS IS MORNING-ONLY. Never prescribe
   an afternoon/evening gym session. A run can happen later outdoors.
-  A gym trip must be WORTH THE TRIP: if a day includes a gym session, give it a full session \
-(~45-60 min, roughly 5-7 movements), not a 20-minute accessory add-on.
   NO TREADMILL AT HOME: runs happen outdoors (park or street) or on the gym treadmill inside the
   same gym visit. The natural double is GYM in the morning + an OUTDOOR run later. Prefer splitting a
   high-km day into two shorter runs (AM/PM) over one oversized run — same km, lower per-session tissue
@@ -445,14 +453,14 @@ and bike (air or upright) may also carry EASY aerobic work (HR <=145).
 LOADS ({HYROX_DIVISION}) — prescribe station work AT these competition standards (the athlete handles them):
 {chr(10).join(f"  {k}: {v}" for k, v in HYROX_STANDARDS.items())}
   Athlete bodyweight: {ATHLETE_BODYWEIGHT_KG:.0f} kg — read the loads below as relative strength.
-  Known athlete capacity: {"; ".join(f"{k} {v}" for k, v in ATHLETE_LOADS.items())}.
+  Historical references only. Newer feedback overrides these: {"; ".join(f"{k} {v}" for k, v in ATHLETE_LOADS.items())}.
   STRENGTH STRUCTURE (evidence-based): {STRENGTH_TEMPLATE}
   REVIEW TRIGGERS (no load is ever capped; these turn an increase into a question): do NOT raise the
   load of a lift when any of these holds; keep the load and write the question for the athlete in the
   session's `why` instead: {"; ".join(REVIEW_TRIGGERS)}.
   {checkout.render_gates(bundle.checkouts, bundle.block_start).rstrip().replace(chr(10), chr(10) + "  ")}
-  EVENING ROUTINE: the athlete does a 15-20 min routine at home on 4-5 nights ({"; ".join(EVENING_ROUTINE)}).
-  It lives on the check-out page, NOT in the plan: never write it as steps, and do not count it as load.
+  EVENING ROUTINE: optional short targeted work at home ({"; ".join(EVENING_ROUTINE)}).
+  It lives on the check-out page, NOT in the plan: never write it as steps, but include actual effort in recovery review.
   WARM-UP RAMPS: every barbell, trap-bar, weighted pull-up/dip and dumbbell strength step carries
   `working_weight` + `implement` (barbell / trap_bar = total kg incl. the {BARBELL_KG:g} / {TRAP_BAR_KG:g} kg bar;
   belt = kg ADDED to bodyweight; plate_machine = kg of PLATES on a plate-loaded machine such as the leg
@@ -467,40 +475,22 @@ LOADS ({HYROX_DIVISION}) — prescribe station work AT these competition standar
 
 GUARDRAILS (apply to EVERY week of the block):
   - Each week has exactly 7 entries, one per weekday Monday..Sunday (use session_type "rest" for rest days).
-  - Keep hard RUNNING / METABOLIC sessions separated by >= 1 non-hard day. A controlled heavy-strength
-    session may follow threshold by ~24 h when it is morning-only, submaximal, and athlete feedback supports it.
-  - Give HYROX race performance priority while preserving threshold, long-run, and economy development
-    that transfers to both HYROX and {cfg.secondary_goal} running.
-  - Use the full gym: at least one strength session per week includes HEAVY-TIER work (leg press,
-    hip thrust) and explosive lifts (jumps) for running economy and sled power; the back squat and
-    trap-bar deadlift are TECHNIQUE-TIER lifts (see STRENGTH STRUCTURE) until the athlete says otherwise.
-  - WEEKLY ORDER (the athlete's agreed template, 2026-11-23, revised 2026-12-14):
-    Monday: threshold in the park, no gym; go/no-go after the warm-up. 1 km reps with 60 s jog at a
-      FIXED 4:10-4:14/km with HR <=176 at the end of each rep. Progress by adding reps (7 -> 8 -> 10
-      x 1 km, then 3 x 3 km), never by making the pace faster; pace re-anchors only from a time trial
-      or a race. Alternate threshold weeks with VO2max-pace reps. Cut rule: two reps in a row ending
-      above 180 bpm -> stop.
-    Tuesday: sleds, then lower body in this order (5-6 movements): ONE technique-tier lift first
-      (back squat or trap-bar deadlift, alternating weeks), then heavy-tier leg press and hip thrust,
-      then single-leg work; then 30 min easy bike (HR <=145); easy run later.
-    Wednesday: heavy upper + SkiErg/row/farmers-carry finisher; easy run later.
-    Thursday: wall balls/lunges/burpee broad jumps before 06:45, then free-weight high-rep supersets
-      (12-20 reps, RPE 7); easy run later.
-    Friday: sub-threshold run in the park in the MORNING, no gym: 5-8 km of reps (5 x 1 km building
-      to 4 x 2 km) at HR 165-172, pace guide 4:22-4:32/km, 60 s jog. Cut rule: two reps ending above
-      174 bpm -> stop; over 172 in the first two reps -> 10 s/km slower.
-    Saturday: long run, sim or race. Sunday: easy run or recovery, in the morning.
-    A lighter week keeps ONE quality run.
-  - Hit the weekly-km target; easy runs carry the km (strength/stations don't count toward km). Judge
-    strength by load + RIR, not HR, and prescribe concrete kg from the loads above.
-  - Double sessions are welcome, but a double day = exactly one GYM session + one NO-GYM session (run or
-    bodyweight); never schedule two gym sessions in a day.
-  - SIM AND RACE WEEKS: the two days before a sim or race are easy (Friday's sub-threshold run becomes
-    an easy run), and the day after is the recovery day. With a Saturday sim, Sunday is an easy run of
-    at most 80 min. With a Sunday sim, the long run is dropped and Monday is the recovery day.
-  - In build/peak weeks include >= 1 compromised-running session and >= 1 station/strength-endurance session.
-  - Respect the per-week RACE WEEK and POST-RACE notes above where present (freshen the final days before a
-    race; open a post-race week with the stated recovery day(s), then train through).
+  - Separate hard work by an easy day. Include lifting, hills and trekking in recovery decisions.
+  - Use one quality run, one Open exposure and one continuous long run. A hard long run replaces
+    another quality session. No mandatory VO2 alternation, jumps, high-rep circuit or overload.
+  - Monday: threshold in the park if fresh. Initially controlled 1 km reps at 4:10-4:14/km,
+    60 s jog, aim <=176 at finish. Stop after two finishes above 180 or earlier for symptoms.
+    Progress one variable only after checking execution and next-day recovery.
+  - Optional half-specific blocks around 4:15-4:16/km replace quality if supported by longer runs.
+    Keep Friday easy. Thursday station work must finish by 06:45. Cover stations over 10-14 days.
+  - Trek or flight days: no extra training. Re-enter gradually, no automatic maximal tests.
+    Use measured Open circuits, log transitions separately. No full rehearsal between races.
+    Protect the 13-14 day bridge. Recovery first, then at most a brief primer before Santiago.
+  - One dated week for approval, later weeks provisional. Record the exact race date before release.
+  - Mark the competition session with race_day=true. Give station steps station_id from the
+    standards list and exact Open load text. Use lift_id for strength (e.g. overhead_press)
+    and load_action (repeat, reduce, progress, technique). For overhead pressing use technique,
+    a light load, 3-4 RIR and stop on arching. No progression without a matching check-out.
   - STEPS = typed segments rendered as Runna-style rows. Each segment has: phase (warmup/main/
     cooldown, or null), kind (run/rest/station/strength/note), metric (the bold dose), target
     (sub-line: HR/pace/effort or a note), load (kg for station/strength, else null). List a repeated
@@ -519,9 +509,8 @@ GUARDRAILS (apply to EVERY week of the block):
     and the easy half of a double day) carries `duration_s`, never `distance_m`. Its metric reads in
     minutes ("55 min easy (PM)") and its target reads "HR <=145 governs; ~9 km is a guide, not a
     goal." Threshold reps, race pace, sims and quality warm-ups/cooldowns keep their current dose.
-    On the TREADMILL, the target adds, word for word: "Treadmill: start ~5:50/km, slow the belt if
-    HR >140 at 10 min. Cut rule: HR 5+ bpm above usual at this speed = fatigue day: slow down, keep
-    the minutes."
+    On the TREADMILL use familiar speed and ventilation. Cut rule: HR 5+ bpm above usual at this speed
+    means slow or shorten. Do not chase distance.
     The watch shows each step as "metric: target" and CUTS it at 250 characters, so keep every
     step's metric + target under 250; the cut rule must be readable mid-run.
     STRIDES happen INSIDE the run, never as their own step at the end: split the easy run (or warm-up)
@@ -537,13 +526,13 @@ GUARDRAILS (apply to EVERY week of the block):
   - DETAIL & CONSISTENCY: be explicit and unambiguous. State the exact number of rounds/sets/reps.
     `duration_min` MUST equal the sum across the steps. `distance_m` MUST equal the sum of step
     distances for distance-based runs; for a time-based easy session it is the PLANNED km (the km the
-    minutes were converted from), so the weekly-km target and planned-vs-done still add up.
+    minutes were converted from), for forecasting only.
   - LOADS: give a concrete weight for every strength/station movement — station work at the Hyrox
     division standard above, barbell lifts by RPE. State reps and rest. Never write a loadless station.
   - Fill `why` for every session (the justification AND the trade-off — why not more), and the
     week-level `methodology` (principles only). Do NOT invent citations; sources are curated separately.
 
-OUTPUT: write JSON matching this shape to {PLAN_FILE}, then run `python -m plan.persist`. The top level is
+OUTPUT: write JSON matching this shape to {PLAN_FILE}, preview via `python -m plan.persist` and wait for approval. The top level is
 a PlannedBlock with a `weeks` list of {n_weeks} PlannedWeek objects (first week first). Each PlannedWeek is:
 {json.dumps(week_example, indent=2)}
 

@@ -108,7 +108,7 @@ def test_easy_pace_section_states_its_source_and_the_conversion() -> None:
     text = _format_easy_pace(EasyPaceReference(345, 21, 42, True), 145)
 
     assert "Reference easy pace 5:45/km (median of 21 outdoor easy runs" in text
-    assert "9 km = 55 min" in text
+    assert "9 km = 50 min" in text
     assert "18 km = 105 min" in text
     assert "HR <=145 governs" in text
 
@@ -135,8 +135,7 @@ def test_treadmill_easy_target_fits_the_watch_step_limit() -> None:
 
     hr_line = "HR <=145 governs; ~9 km is a guide, not a goal."
     treadmill_line = (
-        "Treadmill: start ~5:50/km, slow the belt if HR >140 at 10 min. Cut rule: HR 5+ bpm "
-        "above usual at this speed = fatigue day: slow down, keep the minutes."
+        "Cut rule: HR 5+ bpm above usual at this speed means slow or shorten."
     )
     weeks = [_week_context(date(2026, 11, 16), DEFAULT_CONFIG)]
     brief = " ".join(
@@ -169,12 +168,12 @@ def test_brief_carries_the_current_week_and_equipment() -> None:
     assert "Home treadmill" not in brief
     assert "Wednesday is threshold ONLY" not in brief
     assert "Monday: threshold in the park" in brief
-    assert "Progress by adding reps" in brief
-    assert "Friday: sub-threshold run in the park in the MORNING" in brief
+    assert "Progress one variable only" in brief
+    assert "Keep Friday easy" in brief
     assert "Thursday station work must finish by 06:45" in brief
     assert "no sims and no sleds on Friday" in brief
     assert "bike (air or upright)" in brief
-    assert "With a Sunday sim, the long run is dropped" in brief
+    assert "No mileage minimum" in brief
     assert "polarized" not in brief.lower()
 
 

@@ -1,22 +1,22 @@
 # Training methodology & evidence base
 
-This plan trains a **hybrid endurance athlete** for **HYROX Santiago (2027-03-06, singles Men's Pro)**,
-the A race, through four 3+1 cycles. The Hybrid Monkey VI doubles race (2026-11-14) was won
-(1st, 1:06:53). A standing **half-marathon (21k)** is aerobic support; Hyrox has race priority.
+## Current decisions · December 20, 2026
 
-Evidence rule (revised 2026-12-14): recommendations rest on systematic reviews, meta-analyses
-and position stands, or on the documented practice of top athletes and their coaches, never on
-single studies. Elite practice is enough on its own. Single studies cited below are kept only as
-supporting detail.
+HYROX Santiago solo Men's Open on March 6–7 is the priority. Aim below
+70 minutes. Valdivia on February 21 is a half-marathon improvement opportunity.
+Protect the 13–14 day bridge. Allow at least three recovery days after the half,
+then reassess before a brief primer. No full simulation between the races.
 
-The plan leans on the deep
-hybrid/concurrent-training, endurance, and strength literature rather than the thin Hyrox-specific
-research, and is individualized to a field-anchored LT2 (see BENCHMARKS.md), periodized toward the
-race, and self-regulated on the day by the athlete. Garmin recovery data (HRV, readiness, CTL) is
-displayed on the dashboard but does **not** feed plan generation.
+Start from recent completed weeks. Preserve one quality run, a continuous long
+run, two integrated gym visits including one Open exposure and a rest opportunity
+when recovered. An additional hard circuit replaces intensity elsewhere.
+Rebuild time gradually around travel. No weekly mileage minimum or automatic
+repetition increases. Review readiness by timestamp alongside symptoms, technique,
+weather, course and travel. Never publish private feedback.
 
-Each claim below is graded for evidence quality. Where the strong evidence contradicts popular
-folklore, the folklore is dropped.
+Prefer systematic reviews and documented elite practice. Specific weekly doses
+and timing are coaching decisions. Earlier dated protocols below preserve the
+reasoning behind past plans. This section takes precedence over historical targets.
 
 ## Principles & sources
 
@@ -84,36 +84,16 @@ Hyrox rewards aerobic + anaerobic power, local muscular endurance, max strength,
   https://pmc.ncbi.nlm.nih.gov/articles/PMC11994925/ — small literature; directional, not settled.
 
 ### 8. Train station work at competition load (specificity)
-Station strength-endurance is prescribed at the athlete's Hyrox division standard (Men's Pro: sled
-push 202 kg, sled pull 153 kg, farmers 2x32 kg, sandbag lunge 30 kg, wall ball 9 kg to 3.0 m) so the
-neuromuscular and metabolic demand matches race day. Heavy barbell lifts are loaded by RPE and
-progressed individually. Exact kilos are individualized and autoregulated by the athlete's feedback;
-the evidence backs the *method* (race-specific loading + heavy/explosive lifts for economy), not a
-universal number.
-- Reference — official HYROX station weights by division: https://www.hycrew.com/hyrox/weights
+Use [2026/27 singles standards](https://maintain.hyrox.com/rulebooks/HYROX_RulebookSingles_EN.pdf).
+Men's Open uses 152 and 103 kg sled totals, 2 × 24 kg carry, 20 kg lunges and
+6 kg wall balls to 3 m. Scale the dose for technique. Measure transition and
+following run separately. Build station coverage across 10–14 days.
 
-### 9. Easy runs are prescribed by time, governed by HR (2026-11-08)
-Easy runs, the long run and recovery runs end on minutes, not km. The plan is still built in km, and
-each easy run is converted at the reference easy pace: the median of the last 42 days of outdoor runs
-of at least 5 km that average at or under LT1, rounded up to 5 min. HR <=145 governs. A distance
-target holds the athlete to a pace on tired days; a time target lets the run slow down instead.
-In the log, every easy run from 2026-09-28 to 11-07 averaged at or under the cap. The failure was
-narrower: the same 9 km at the same belt pace cost 143 bpm the day after threshold, against 135 two
-days before it.
-- **Convention / mixed elite practice** — no study compares time and distance prescription for easy
-  runs in trained runners. The one direct comparison is 15 sedentary overweight adults with weight
-  and glucose outcomes, which says nothing here. https://pubmed.ncbi.nlm.nih.gov/28966715/
-  Coaching convention favours minutes for easy days and distance for workouts; elite logs record
-  both (Kipchoge: "10K easy (40 min)").
-  https://www.scienceofrunning.com/2017/09/an-analysis-of-eliud-kipchoges-training-before-his-berlin-marathon-victory.html
-- **Moderate (single study + review)** — the HR cap, not the unit, is what limits fatigue: up to
-  120 min below the first ventilatory threshold caused minimal autonomic disturbance in trained and
-  highly trained runners (Seiler, Haugen & Kuffel 2007, n=17, HRV recovery outcome).
-  https://pubmed.ncbi.nlm.nih.gov/17762370/ Autonomic recovery after low-intensity sessions takes
-  up to 24 h (Stanley et al. 2013, review). https://link.springer.com/doi/10.1007/s40279-013-0083-4
-  Neither measured musculoskeletal load or performance.
-- *Trade-off:* slower easy days now cost km. Planned-vs-done still scores the run on km (done at
-  >=85% of plan, i.e. an average up to ~6:46/km at a 5:45 reference), so a volume loss stays visible.
+### 9. Easy running
+
+Prescribe time and conversational effort. Use 145 bpm as a provisional running cap.
+Use recent comparable outdoor runs for distance estimates and round once to the
+nearest five minutes. Shorten if appropriate. Preserve continuous longer outings.
 
 ### 10. Warm-up ramps that only add plates (2026-11-09)
 The plan prescribes the working weight; `plan/warmup.py` derives the warm-up sets in front of it.
@@ -133,6 +113,8 @@ kg on 2026-11-09).
   no warm-up effect at all on sets to failure at 80% 1RM (Ribeiro 2014), so the effect is small.
 - **Convention** — falling reps, plate-only steps, and using warm-up sets for technique practice.
 - *Trade-off:* a full ramp adds ~6-8 min to the first lift, which the 45-60 min session absorbs.
+
+## Historical strength protocols through December 16
 
 ### 11. Two-tier lower body and review triggers instead of caps (2026-12-15)
 On 2026-12-15 the athlete stopped the prescribed back squat (4x3 @ 120 kg) after the empty bar: he
@@ -219,7 +201,11 @@ logged sets with the same blind spot. Since then:
   to check out; that is the intended cost, since a missing report was how the press and squat
   outran technique. The routine adds ~1.5 h a week of low-intensity work.
 
-## How the generator uses this
-The weekly generator references these **principles** (never inventing citations) to produce a
-per-session `why` (justification + the trade-off) and a week-level `methodology` note. The sources
-above are curated and rendered as a static panel, so a citation can never be hallucinated.
+## Current strength decisions
+
+Choose tolerated movements by race transfer. Keep overhead pressing optional and
+light for technique. Start with an empty bar if comfortable, film a set and stop
+on lumbar arching or symptoms. Leave 3–4 reps in reserve. Use two or three work
+sets for maintenance. No compulsory maximal testing, jumps or evening quota.
+Hold increases without supporting feedback and reduce demand after failure.
+See [strength training to failure review](https://pubmed.ncbi.nlm.nih.gov/26666744/).

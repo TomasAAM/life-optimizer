@@ -1,19 +1,4 @@
-"""Export the training block Supabase currently holds back to JSON.
-
-:mod:`plan.persist` is one-way: it reads ``data/plan_block.json`` and pushes it
-into Supabase. Anything that edits the plan directly in the database - a manual
-correction, a mid-week revision - leaves the JSON behind, and the next
-``python -m plan.persist`` would silently overwrite the database with the stale
-file.
-
-This module closes the loop. It reads back exactly the weeks
-:func:`plan.context.compute_block` says the block covers, maps the stored rows
-to the same :class:`~plan.models.PlannedBlock` schema the generator writes, and
-rewrites the JSON. Running ``export`` and then ``persist`` is therefore a no-op,
-which is the property that makes the file safe to keep in version control.
-
-Run with ``python -m plan.export [path]``.
-"""
+"""Export the contiguous approved weeks starting on the upcoming Monday."""
 
 from __future__ import annotations
 
@@ -94,6 +79,7 @@ def _to_session(row: dict[str, Any]) -> PlannedSession:
     prescription = row.get("prescription") or {}
     session_date = date.fromisoformat(str(row["session_date"]))
     return PlannedSession(
+        race_day=prescription.get("race_day", False),
         day=_DAY_NAMES[session_date.weekday()],
         session_type=row["session_type"],
         title=row["title"],
@@ -157,22 +143,29 @@ def export(path: Path, cfg: PlanConfig = DEFAULT_CONFIG) -> int:
     meta = context.compute_block(cfg)
 
     weeks: list[PlannedWeek] = []
+    division = None
     for wctx in meta:
         week_iso = wctx.week_start.isoformat()
         header = _fetch_week_header(supabase, week_iso)
+        if header is None and weeks:
+            break
         if header is None:
             raise ValueError(
                 f"No training_plan_weeks row for {week_iso}. The current block spans "
                 f"{meta[0].week_start}..{meta[-1].week_start}; generate the missing "
                 "week before exporting."
             )
+        current = (header.get("input_summary") or {}).get("division")
+        if weeks and current != division:
+            break
+        division = current
         rows = query.fetch_planned_sessions(supabase, week_iso).to_dict("records")
         if not rows:
             raise ValueError(f"Week {week_iso} has a header but no planned_sessions rows.")
         weeks.append(_to_week(header, rows))
         logger.info("  week %s: %d sessions", week_iso, len(rows))
 
-    block = PlannedBlock(weeks=weeks)
+    block = PlannedBlock(block_start=meta[0].week_start, division=division, weeks=weeks)
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text(
         json.dumps(block.model_dump(mode="json"), indent=2, ensure_ascii=False) + "\n",
@@ -182,7 +175,7 @@ def export(path: Path, cfg: PlanConfig = DEFAULT_CONFIG) -> int:
         "Exported %d weeks (%s..%s) to %s",
         len(weeks),
         meta[0].week_start,
-        meta[-1].week_start,
+        meta[len(weeks) - 1].week_start,
         path,
     )
     return len(weeks)
@@ -195,8 +188,8 @@ def main() -> None:
         description="Export the persisted training block from Supabase to JSON."
     )
     parser.add_argument(
-        "path", nargs="?", default=str(context.PLAN_FILE),
-        help="Destination for the PlannedBlock JSON (default: data/plan_block.json)",
+        "path", nargs="?", default=str(context.PLAN_FILE.with_name("approved.json")),
+        help="Destination for the PlannedBlock JSON (default: data/approved.json)",
     )
     args = parser.parse_args()
     export(Path(args.path))

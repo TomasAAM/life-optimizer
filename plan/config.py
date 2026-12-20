@@ -27,14 +27,11 @@ class Race:
         Format details the generator should plan around (e.g. a doubles race
         where partners split the stations). Empty for a standard solo race.
     priority : {"A", "B"}, default "A"
-        ``"A"`` races drive periodization: the phase, the race-week freshen and
-        the post-race recovery day. ``"B"`` races are trained through. They
-        appear in the generation brief so the race day and the days around it
-        are planned, but they shift no phase, trigger no freshen and open no
-        recovery block.
+        A races anchor the season. A race of either priority can protect
+        its approach and recovery using the event-specific recovery window.
     event : str
         The event's own name for display (e.g. ``"Santiago Half Marathon"``).
-        Empty falls back to ``name``. Never read by the plan generator.
+        Empty falls back to ``name``.
     result : str or None
         The official result once raced (e.g. ``"1st, 1:06:53"``). ``None`` means
         no official result was recorded, so the recap shows the watch time of
@@ -47,6 +44,10 @@ class Race:
     priority: Literal["A", "B"] = "A"
     event: str = ""
     result: str | None = None
+    division: str = ""
+    end_date: date | None = None
+    recovery_days: int = 0
+    goal: str = ""
 
 
 @dataclass(frozen=True)
@@ -95,14 +96,9 @@ class PlanConfig:
         Equipment availability — "full" enables heavy barbell and plyometric
         prescriptions, not just bodyweight/station circuits.
     base_weekly_km : float
-        The athlete's normal base weekly running volume (km). Phase-scaled into a
-        weekly-km target so runs are prescribed by volume, not arbitrary minutes.
-        This is the single knob that sets the ceiling for the entire macrocycle —
-        the phase multipliers only redistribute around it, they never grow it, so
-        a volume ramp has to be driven by raising this value block over block.
+        Fallback estimate only. Actual time and recovery govern the week.
     peak_weeks : int
-        How many weeks before a race (race week included) count as peak, where
-        volume trims to the peak multiplier. Earlier weeks stay in build.
+        Number of weeks with a sharpening focus.
     phase_without_race : str
         The phase for weeks with no race left on the calendar: ``"base"`` holds
         base volume until a new race is added, ``"off"`` cuts to maintenance.
@@ -178,13 +174,13 @@ STRENGTH_LIBRARY: tuple[str, ...] = (
 
 # The athlete's target Hyrox division and its official station standards. Station
 # work is prescribed AT these competition loads (specificity); see hycrew.com/hyrox/weights.
-HYROX_DIVISION = "Men's Pro"
+HYROX_DIVISION = "Men's Open"
 HYROX_STANDARDS: dict[str, str] = {
-    "sled_push": "202 kg / 50 m",
-    "sled_pull": "153 kg / 50 m",
-    "farmers_carry": "2x32 kg / 200 m",
-    "sandbag_lunges": "30 kg / 100 m",
-    "wall_balls": "9 kg to 3.0 m, 100 reps",
+    "sled_push": "152 kg / 50 m",
+    "sled_pull": "103 kg / 50 m",
+    "farmers_carry": "2x24 kg / 200 m",
+    "sandbag_lunges": "20 kg / 100 m",
+    "wall_balls": "6 kg to 3.0 m, 100 reps",
     "ski_erg": "1000 m",
     "rowing": "1000 m",
     "burpee_broad_jump": "bodyweight, 80 m",
@@ -203,29 +199,25 @@ ATHLETE_BODYWEIGHT_KG = 83.2
 # technique the athlete never learned, so the squat restarts in the technique tier
 # (2026-12-15). Progress only under STRENGTH_TEMPLATE's conditions, and check
 # REVIEW_TRIGGERS before any increase.
+HISTORICAL_LOADS_KG = {
+    "back_squat": 118.0, "trap_bar_deadlift": 155.0,
+    "hip_thrust": 139.0, "overhead_press": 65.0,
+}
+
 ATHLETE_LOADS: dict[str, str] = {
-    "back_squat": "118 kg for 4 sets of 3 (2026-11-24), moved with poor, never-learned "
-    "technique; on 2026-12-15 the athlete stopped at the empty bar to protect his knee. "
-    "TECHNIQUE TIER: restart at 60 kg for 3x6 and earn load back by video",
-    "trap_bar_deadlift": "155 kg for a top triple with back-off triples at 145 kg (2026-12-01), "
-    "a 160 kg single (2026-10-27), 145 kg x3 x2 (2026-12-15). TECHNIQUE TIER from 2026-12-22: "
-    "~110 kg for 3x6-8 at 3-4 RIR",
+    "back_squat": "118 kg historical only, invalidated by technique. Reassess unloaded.",
+    "trap_bar_deadlift": "155 kg historical triple. Optional light technique work only.",
     "hip_thrust": "139 kg on the stack for 3 sets of 8 (2026-11-24 and 2026-12-15, as logged; "
     "unchanged since 2026-11-03) on a pin-and-stack hip-thrust MACHINE, not a barbell (athlete, "
     "2026-12-15). Prescribe the stack number as load text, no working_weight or implement. "
     "HEAVY TIER",
-    "leg_press": "121.5 kg of plates for 4x3 with ~5-6 reps in reserve, 'moderate, not hard', "
-    "pain-free (2026-12-15; plates only, the sled is not counted): an estimated 8-9 rep max. "
-    "HEAVY TIER: start at 125 kg for 4x6 @ ~2 RIR and confirm the RIR after the first session",
+    "leg_press": "121.5 kg plates 4x3 on Dec 15. Reassess before loading.",
     "weighted_step_up": "20 kg per hand",
-    "wall_balls": "9 kg, ~20 unbroken (build to 25+)",
-    "sandbag_lunges": "30 kg comfortable",
-    "pull_up": "bodyweight +22.5 kg for 5x3 (2026-12-02)",
-    "overhead_press": "65 kg for 4x4 (2026-12-02) and 3x4 (2026-12-08); on 2026-12-16 the "
-    "prescribed 4x5 at 65 kg reached only 3-4 reps with 0 RIR, the lower back arching (athlete "
-    "check-out). TECHNIQUE TIER from 2026-12-21: the athlete picks a start below 62.5 kg; a "
-    "machine press only once its stack load is logged",
-    "dumbbell_bench_press": "75 lb (34 kg) per hand for 9/8/8 (2026-12-02); 75 lb is the gym's "
+    "wall_balls": "Open 6 kg. Verify breaks under fatigue.",
+    "sandbag_lunges": "Open 20 kg",
+    "pull_up": "+25 kg at zero reserve on Dec 16. Reduce.",
+    "overhead_press": "65 kg failed with arching. TECHNIQUE TIER. Restart light.",
+    "dumbbell_bench_press": "75 lb per hand missed final reps (Dec 16). Reduce. 75 lb is the gym's "
     "heaviest dumbbell, so progress by reps",
 }
 
@@ -249,21 +241,16 @@ STACK_MACHINES: tuple[str, ...] = ("hip_thrust",)
 # the athlete can improve. A load step also needs the lift's latest check-out to
 # allow it (plan.checkout.lift_gates): logged sets record what moved, not how.
 STRENGTH_TEMPLATE = (
-    "TWO TIERS. TECHNIQUE TIER (back squat, trap-bar deadlift, overhead press): 3 sets x 6-8, "
-    "3 s lowering, 3-4 RIR, the first lift of its session while fresh; film one set from the "
-    "side; a set ends at the first rep that loses position (knees cave, back rounds, or on the "
-    "press the lower back arches). HEAVY TIER (leg press, hip thrust): 4 sets x 5-8 @ ~2 RIR, never to failure, 2-3 min "
-    "rest. SINGLE-LEG (Bulgarian split squat or weighted step-up): 3 x 8 per leg. Other "
-    "upper-body compounds stay 3-5 sets x 3-5 reps @ RPE 8 (~1-2 RIR). DOUBLE PROGRESSION: hold the load and "
-    "add reps across the range; raise the load by ONE step (+2.5 kg free weight, +5 kg plate "
-    "machine, one pin on a stack machine, +5 lb dumbbell) and return to the bottom of the range only when ALL of these hold: every "
-    "set reached the top of the range at the target RIR, no pain, (technique tier) the video "
-    "matches the warm-up sets, and the lift's latest CHECK-OUT GATE allows a step (no check-out "
-    "means hold). At most one load step per lift every 2 weeks, and none in a "
-    "lighter, sim or race week. LIGHTER WEEK: same loads, half the sets. PAIN RULE: knee or back "
-    "pain during a rep ends that lift for the day; switch to the leg press. Judge by load + RIR "
-    "+ technique, NOT HR. Plyometrics (jumps/hops) 3-5 x 3-5 with full recovery, ONLY on "
-    "easy-run days. Warm-up ramps are computed from the working weight (see WARM-UP RAMPS)."
+    "TECHNIQUE TIER (back squat, trap-bar deadlift, overhead press) is optional. "
+    "Use light overhead pressing only when comfortable, 2x6 at 3-4 RIR, film from side. "
+    "Stop if the lower back arches or symptoms return. Never prescribe from the failed 65 kg. "
+    "HEAVY TIER (leg press, hip thrust) is optional. Pick one tolerated primary pattern. "
+    "Use 2-3 work sets, 2-3 RIR and full recovery. Stop any painful lift. "
+    "DOUBLE PROGRESSION: add reps before the smallest buildable step. Require top reps, "
+    "clean technique, no pain during or next morning, >=2 RIR and "
+    "the lift's latest CHECK-OUT GATE allows a step (no check-out means hold). "
+    "At most one load step per lift every 2 weeks. No increases on lighter or race weeks. "
+    "Regress after missed reps or technical failure. Maintenance is a valid goal."
 )
 
 # Conditions that stop a load increase and turn it into a question at the weekly
@@ -271,7 +258,7 @@ STRENGTH_TEMPLATE = (
 # be questioned, not capped. The elite reference is the 2025 HYROX Elite 15 survey
 # (median 3RM, men: squat 132 kg, deadlift 165 kg at 82 kg bodyweight; self-reported).
 REVIEW_TRIGGERS: tuple[str, ...] = (
-    "a lift has not progressed in 3 or more sessions",
+    "a lift has not progressed in 3 or more sessions despite a development goal",
     "a set took much longer than usual for its reps (grinding)",
     "the athlete reported pain or poor technique on the lift",
     "a lift is at or past the HYROX Elite 15 median (3RM squat 132 kg, deadlift 165 kg): "
@@ -363,15 +350,11 @@ WARMUP_RULES = (
 )
 
 
-# Race calendar: Hyrox 2026-08-02, the Hybrid Monkey VI simulator on 2026-11-14
-# (the 2026-12-13 Hyrox was cancelled), a B-priority 5k six days before it and a
-# B-priority 10k eight days after it, then the A race: HYROX Santiago 2027-03-06,
-# singles Men's Pro (set 2026-11-14). Plus a standing 21k. Seven movement days/week (4 runs +
-# 2 strength + active recovery), long run Saturday. Sunday is deliberately active
-# recovery rather than a full rest day. Blocks span 4 weeks; an A race's week
-# freshens over its final 3 days; the week after an A race opens with a single
-# recovery day, then trains through. B races are trained through. Add/edit races
-# to re-point the whole engine — no other change needed.
+# Availability exceptions expire on their own dates.
+TRAVEL_DAYS = (date(2026, 12, 30), date(2027, 1, 5))
+TREK_DAYS = (date(2026, 12, 31), date(2027, 1, 1), date(2027, 1, 2), date(2027, 1, 3))
+GYM_CLOSED = (date(2026, 12, 25),)
+
 DEFAULT_CONFIG = PlanConfig(
     races=(
         # Raced before the race calendar was kept here; recorded as B so they
@@ -410,34 +393,31 @@ DEFAULT_CONFIG = PlanConfig(
             event="10 km road race",
         ),
         Race(
-            name="hyrox",
-            date=date(2027, 3, 6),
-            event="HYROX Santiago, singles Pro",
-            note="HYROX Santiago, singles Men's Pro: every station at Pro loads, no "
-            "partner rest. Running is the limiter; pacing is set from the Pro-load "
-            "benchmark sims, not from doubles splits",
+            name="21k", date=date(2027, 2, 21), priority="B",
+            event="Maratón de Valdivia", recovery_days=3,
+            goal="Improve half best, provisional sub-90. Protect Santiago.",
+        ),
+        Race(
+            name="hyrox", date=date(2027, 3, 6), end_date=date(2027, 3, 7),
+            event="HYROX Santiago", division=HYROX_DIVISION, recovery_days=3,
+            goal="Solo sub-70 and competitive in Chile. Confirm individual race day.",
         ),
     ),
     block_weeks=4,
     pre_race_freshen_days=3,
     post_race_recovery_days=1,
     sessions_per_week=7,
-    runs_per_week=7,
-    strength_per_week=3,
-    rest_days=(),
+    runs_per_week=6,
+    strength_per_week=2,
+    rest_days=("Sunday",),
     long_run_day="Saturday",
     recent_window_days=28,
     secondary_goal="21k",
     goal_weighting="race_priority",
     gym_access="full, mornings only",
-    # 53 -> 62 on 2026-08-08, 62 -> 66 on 2026-12-14 for C2 of the Santiago macrocycle
-    # (70 planned for C3 from 01-11). Elite Hyrox men run a median ~79 km, so running
-    # volume is the gap. The step is ~6% per cycle, well under the >30% weekly jumps
-    # the injury reviews flag; easy-run HR <=145 and no pain are the checks on overshoot.
-    base_weekly_km=66.0,
-    # Full volume into the 11-14 race: only race week is peak, the 3-day freshen
-    # does the rest. Chosen 2026-10-20 to match the err-high bias.
-    peak_weeks=1,
+    # Fallback planning reference when recent comparable weeks are unavailable.
+    base_weekly_km=55.0,
+    peak_weeks=2,
     # Weeks with no race left on the calendar (after 2027-03-06) hold base volume.
     phase_without_race="base",
 )

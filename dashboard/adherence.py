@@ -7,12 +7,9 @@ broken into the parts it asks for, and each part is checked against that day's
 activities:
 
 * **run km** -- the prescription's ``distance_m``. Met by outdoor and treadmill
-  runs plus multisport sessions, because the plan counts the running inside a
-  Hyrox simulation toward the week's km and so must the comparison.
+  runs only. A multisport parent is not a verified run distance.
 * **gym** -- any ``strength`` step. Met by a strength-training activity.
-* **stations** -- any ``station`` step, or a ``sim`` session. Met by a strength,
-  indoor-cardio (Hyrox class) or multisport activity, since station work is
-  recorded under all three.
+* **stations** -- any ``station`` step, or a ``sim`` session. Requires dedicated station evidence.
 
 A planned day is one row even when it holds a gym-AM plus run-PM double, so the
 day's activities are pooled and compared with the row as a whole.
@@ -30,7 +27,7 @@ from dashboard.activity_metrics import RUN_TYPES
 
 SIM_TYPES = ("multi_sport",)
 GYM_TYPES = ("strength_training",)
-STATION_TYPES = ("strength_training", "indoor_cardio", "multi_sport")
+STATION_TYPES = ("indoor_cardio", "multi_sport")
 
 # Share of the planned km that counts as the run being done. Below it the run
 # was cut short enough to matter; above it the gap is GPS noise and rounding.
@@ -41,7 +38,7 @@ DONE_KM_FRACTION = 0.85
 LONG_RUN_MIN_KM = 14.0
 
 # Statuses that describe a session that was due and has an outcome.
-DUE_STATUSES = ("done", "partial", "swapped", "missed")
+DUE_STATUSES = ("done", "partial", "swapped", "missed", "over", "unknown", "modified", "moved")
 
 # Title words that mark the gym half of a legacy session with no structured steps.
 _GYM_TITLE_PATTERN = re.compile(r"\b(strength|gym|upper|lower)\b")
@@ -73,11 +70,14 @@ class SessionNeeds:
     run_km: float
     gym: bool
     station: bool
+    run_seconds: int = 0
 
     def describe(self) -> str:
         """Short human description listing every part, e.g. ``"8.0 km + gym + stations"``."""
         parts = []
-        if self.run_km > 0:
+        if self.run_seconds:
+            parts.append(f"{self.run_seconds / 60:g} min run")
+        elif self.run_km > 0:
             parts.append(f"{self.run_km:.1f} km")
         if self.gym:
             parts.append("gym")
@@ -93,7 +93,7 @@ class DayActuals:
     Parameters
     ----------
     run_km : float
-        Running distance, including multisport (simulation) distance.
+        Standalone running distance only.
     gym : bool
         Whether a strength-training activity was recorded.
     station : bool
@@ -107,20 +107,24 @@ class DayActuals:
     gym: bool = False
     station: bool = False
     other: tuple[str, ...] = ()
+    run_seconds: float | None = None
+    multisport: bool = False
 
     @property
     def any_activity(self) -> bool:
         """Whether anything at all was recorded that day."""
-        return self.run_km > 0 or self.gym or self.station or bool(self.other)
+        return bool(self.run_seconds) or self.run_km > 0 or self.gym or self.station or bool(self.other)
 
     def describe(self) -> str:
         """Short human description, e.g. ``"8.2 km + gym"`` or ``"nothing"``."""
         parts = []
         if self.run_km > 0:
             parts.append(f"{self.run_km:.1f} km")
+        if self.run_seconds:
+            parts.append(f"{self.run_seconds / 60:.0f} min")
         if self.gym:
             parts.append("gym")
-        elif self.station:
+        if self.station:
             parts.append("stations")
         parts.extend(self.other)
         return " + ".join(parts) or "nothing"
@@ -163,7 +167,14 @@ def session_needs(
         lowered = (title or "").lower()
         gym = session_type == "strength" or bool(_GYM_TITLE_PATTERN.search(lowered))
         station = session_type in ("functional", "sim") or "station" in lowered
-    return SessionNeeds(run_km=run_km, gym=gym, station=station)
+    runs = [
+        step for step in presc.get("steps") or []
+        if isinstance(step, dict) and step.get("kind") == "run"
+    ]
+    seconds = 0
+    if runs and all(step.get("duration_s") for step in runs):
+        seconds = sum(step["duration_s"] * (step.get("repeats") or 1) for step in runs)
+    return SessionNeeds(run_km, gym, station, seconds)
 
 
 def _activity_days(activities: pd.DataFrame) -> pd.Series:
@@ -190,6 +201,8 @@ def day_actuals(activities: pd.DataFrame) -> dict[date, DayActuals]:
     frame = pd.DataFrame(
         {
             "day": _activity_days(activities),
+            "seconds": pd.to_numeric(activities.get("duration_s"), errors="coerce"),
+            "parent": activities.get("is_multisport", False),
             "type": activities["activity_type"].fillna("").astype(str),
             "km": pd.to_numeric(activities["distance_m"], errors="coerce").fillna(0.0) / 1000.0,
         }
@@ -197,18 +210,22 @@ def day_actuals(activities: pd.DataFrame) -> dict[date, DayActuals]:
 
     out: dict[date, DayActuals] = {}
     for day, group in frame.groupby("day"):
-        counts_as_run = group["type"].isin(RUN_TYPES + SIM_TYPES)
+        parents = group["type"].isin(SIM_TYPES) | group["parent"].eq(True)
+        counts_as_run = group["type"].isin(RUN_TYPES) & ~parents
+        seconds = group.loc[counts_as_run, "seconds"]
         other = tuple(
             _ACTIVITY_LABELS.get(t, t.replace("_", " "))
             + (f" {km:.1f} km" if km > 0 else "")
             for t, km in zip(group["type"], group["km"])
-            if t not in RUN_TYPES + SIM_TYPES + STATION_TYPES
+            if t not in RUN_TYPES + SIM_TYPES + STATION_TYPES + GYM_TYPES
         )
         out[day] = DayActuals(
             run_km=round(float(group.loc[counts_as_run, "km"].sum()), 2),
             gym=bool(group["type"].isin(GYM_TYPES).any()),
             station=bool(group["type"].isin(STATION_TYPES).any()),
             other=other,
+            run_seconds=float(seconds.sum()) if not seconds.isna().any() else None,
+            multisport=bool(parents.any()),
         )
     return out
 
@@ -276,14 +293,21 @@ def score_session(
     if session_type == "cross":
         return "done" if actual.any_activity else "rest"
 
-    run_ok = needs.run_km == 0 or actual.run_km >= DONE_KM_FRACTION * needs.run_km
+    target = needs.run_seconds or needs.run_km
+    observed = actual.run_seconds if needs.run_seconds else actual.run_km
+    if target and (actual.multisport or (observed is None and actual.run_km > 0)):
+        return "unknown"
+    fraction = (observed or 0) / target if target else 1.0
+    run_ok = fraction >= DONE_KM_FRACTION
     gym_ok = not needs.gym or actual.gym
     station_ok = not needs.station or actual.station
     if run_ok and gym_ok and station_ok:
-        return "done"
+        return "over" if fraction > 1.2 else "done"
+    if needs.station and actual.gym and not actual.station and run_ok:
+        return "unknown"
 
     progress = (
-        (needs.run_km > 0 and actual.run_km > 0)
+        (target > 0 and (observed or 0) > 0)
         or (needs.gym and actual.gym)
         or (needs.station and actual.station)
     )
@@ -325,8 +349,13 @@ def score_sessions(
         needs = session_needs(row.session_type, row.prescription, row.title)
         actual = actuals.get(session_day, DayActuals())
         status = score_session(row.session_type, session_day, needs, actual, today)
+        if session_day <= today and isinstance(row.prescription, dict):
+            review = row.prescription.get("reviewed_outcome")
+            if review in ("modified", "moved"):
+                status = review
         detail = (
             f"planned {needs.describe()} · did {actual.describe()}"
+            + (" · unverified multisport distance" if actual.multisport else "")
             if status in DUE_STATUSES else ""
         )
         rows.append(
@@ -434,7 +463,7 @@ def weekly_adherence(
                 planned_km=round(float(due["planned_km"].sum()), 1),
                 done_km=round(float(done_km), 1),
                 key_planned=int(due["is_key"].sum()),
-                key_done=int((due["is_key"] & (due["status"] == "done")).sum()),
+                key_done=int((due["is_key"] & due["status"].isin(("done", "modified", "moved"))).sum()),
                 gym_planned=int(due["gym_planned"].sum()),
                 gym_done=int(due["gym_done"].sum()),
                 misses=misses,

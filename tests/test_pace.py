@@ -68,11 +68,11 @@ def test_empty_log_falls_back() -> None:
     assert _reference(pd.DataFrame()).from_data is False
 
 
-def test_minutes_round_up_to_five() -> None:
-    assert easy_minutes(9, 345) == 55
-    assert easy_minutes(7, 345) == 45
+def test_minutes_round_to_nearest_five() -> None:
+    assert easy_minutes(9, 345) == 50
+    assert easy_minutes(7, 345) == 40
     assert easy_minutes(6, 345) == 35
-    assert easy_minutes(16, 345) == 95
+    assert easy_minutes(16, 345) == 90
 
 
 def test_exact_multiple_is_not_pushed_up_a_step() -> None:

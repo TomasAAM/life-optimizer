@@ -280,16 +280,16 @@ def _load_check_table(checks: list[sm.LoadCheck]) -> str:
             )
             gap = check.gap_kg or 0.0
             if not check.is_stale:
-                verdict = f"<span style='color:{_COLOR_GOOD}'>config matches</span>"
+                verdict = f"<span style='color:{_COLOR_GOOD}'>within reference range</span>"
             elif gap > 0:
                 verdict = (
                     f"<span style='color:{_COLOR_WARN}'>lifting {gap:+g} kg "
-                    f"over config — raise it</span>"
+                    f"over reference — review</span>"
                 )
             else:
                 verdict = (
                     f"<span style='color:{_COLOR_NEUTRAL}'>{gap:+g} kg under "
-                    f"config</span>"
+                    f"reference</span>"
                 )
         rows.append(
             f"<tr><td>{escape(check.label)}</td>"
@@ -298,7 +298,7 @@ def _load_check_table(checks: list[sm.LoadCheck]) -> str:
         )
 
     header = (
-        "<tr><th>Lift</th><th class='num'>Config</th>"
+        "<tr><th>Lift</th><th class='num'>Reference</th>"
         "<th class='num'>Heaviest settled</th><th>From</th><th></th></tr>"
     )
     return f"<table class='weekly'>{header}{''.join(rows)}</table>"
@@ -424,21 +424,15 @@ def strength_section_html(
         if stale:
             named = ", ".join(f"{c.label.lower()} ({c.measured_kg:g} kg)" for c in stale)
             callout = (
-                f"<div class='callout'>You are lifting more than "
-                f"<code>ATHLETE_LOADS</code> says on <strong>{escape(named)}"
-                f"</strong>. Every strength prescription in a generated block is "
-                f"written against that constant, so until it is raised the next "
-                f"block prescribes a load you have already passed.</div>"
+                f"<div class='callout'>Above the historical reference for "
+                f"<strong>{escape(named)}</strong>. Check technique, equipment and "
+                f"reps in reserve before considering a change.</div>"
             )
-        checks_block = f"""<h2 style="margin-top:28px">Prescribed vs lifted</h2>
+        checks_block = f"""<h2 style="margin-top:28px">Historical vs recent loads</h2>
   {callout}
   <div class="panel">{_load_check_table(checks)}</div>
-  <p class="note"><code>plan/config.py</code>'s <code>ATHLETE_LOADS</code> is
-  hand-maintained, and it is what every generated strength session is written
-  against. A load that has moved on the gym floor but not in the config quietly
-  under-writes the next block — the same failure the 2026-09-06 re-anchor found
-  on the running side, where every threshold session of a block had been
-  ~20 s/km too easy because the constant was stale.</p>
+  <p class="note"><code>HISTORICAL_LOADS_KG</code> records past loads only.
+  Technique and symptom feedback determine whether a movement is appropriate.</p>
   <p class="src-note">Only the four lifts recorded as an unambiguous total in
   kilograms are checked, the same four the relative-strength cards use: the
   weighted pull-up is recorded as &ldquo;bodyweight +5 kg&rdquo;, and step-ups

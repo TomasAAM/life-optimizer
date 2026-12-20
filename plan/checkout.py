@@ -99,12 +99,16 @@ def session_items(title: str, steps: list[dict[str, Any]]) -> list[dict[str, str
         metric = (step.get("metric") or "").strip()
         if kind == "strength":
             items.append({"kind": "lift", "name": metric, "rx": step.get("load") or ""})
+            if step.get("lift_id"):
+                items[-1]["lift_id"] = step["lift_id"]
         elif kind == "station":
             name = _ROUND_SUFFIX.sub("", metric).strip()
             if name in stations:
                 stations[name]["rounds"] += 1
             else:
                 stations[name] = {"kind": "station", "name": name, "load": step.get("load") or "", "rounds": 1}
+                if step.get("station_id"):
+                    stations[name]["station_id"] = step["station_id"]
                 items.append(stations[name])
         elif kind == "run":
             runs.append(metric)
@@ -225,6 +229,44 @@ def load_checkouts(path: Path = CHECKOUTS_FILE) -> list[dict[str, Any]] | None:
     return json.loads(path.read_text(encoding="utf-8"))
 
 
+def app_entries(client: Any, start: date) -> list[dict]:
+    """Read a bounded window of athlete submissions for the review.
+
+    Parameters
+    ----------
+    client, start
+        Server client and first proposed Monday.
+
+    Returns
+    -------
+    list of dict
+        Recent feedback and upcoming availability.
+    """
+    return client.table("athlete_entries").select("kind,day,body").gte(
+        "day", (start - timedelta(days=35)).isoformat()
+    ).lte("day", (start + timedelta(days=120)).isoformat()).order("day").execute().data or []
+
+
+def merge_checkouts(local: list[dict] | None, entries: list[dict]) -> list[dict] | None:
+    """Use the phone entry for an overlapping day without publishing local history.
+
+    Parameters
+    ----------
+    local, entries
+        Legacy check-outs and app submissions.
+
+    Returns
+    -------
+    list of dict or None
+        Feedback in date order for the strength gates.
+    """
+    days = {item["date"]: item for item in local or []}
+    for entry in entries:
+        if entry["kind"] == "checkout":
+            days[entry["day"]] = {**entry["body"], "date": entry["day"]}
+    return [days[d] for d in sorted(days)] if days else local
+
+
 def _hold_reasons(item: dict[str, Any]) -> list[str]:
     """Every reason one lift's check-out holds its load."""
     status = item.get("status") or ""
@@ -244,6 +286,10 @@ def _hold_reasons(item: dict[str, Any]) -> list[str]:
         reasons.append("technique not recorded")
     elif tech not in _TECHNIQUE_OK:
         reasons.append("technique broke down")
+    if item.get("next_day") == "pending":
+        reasons.append("next morning not reviewed")
+    if item.get("next_day") in ("worse", "pain"):
+        reasons.append("next-day symptoms")
     pain = item.get("pain") or "none"
     if pain != "none":
         where = item.get("where") or "unspecified"
@@ -290,7 +336,7 @@ def lift_gates(checkouts: list[dict[str, Any]], as_of: date, window_days: int = 
         for item in (checkout.get("items") or {}).values():
             if item.get("kind") != "lift":
                 continue
-            name = lift_name(item.get("name") or "")
+            name = (item.get("lift_id") or lift_name(item.get("name") or "")).replace("_", " ")
             latest[name] = LiftGate(name, day, item.get("rx") or "", tuple(_hold_reasons(item)))
     return [latest[name] for name in sorted(latest)]
 
@@ -391,10 +437,22 @@ def render_gates(checkouts: list[dict[str, Any]] | None, as_of: date) -> str:
         lines.append(f"  {gate.lift} ({gate.checked_on}, {gate.rx}): {verdict}\n")
     if len(lines) == 1:
         lines.append("  No lift was checked out in the window: every load HOLDS.\n")
+    for day in checkouts:
+        if not (as_of - timedelta(days=28)).isoformat() <= day.get("date", "") < as_of.isoformat():
+            continue
+        for item in day.get("items", {}).values():
+            if item.get("kind") != "station" or not item.get("seconds"):
+                continue
+            lines.append(
+                f"  {day['date']} {item.get('station_id') or item.get('name')}: "
+                f"{item['seconds']}s, transition {item.get('transition') or '?'}s, "
+                f"breaks {item.get('breaks') or '?'}, no-reps {item.get('no_reps') or '?'}, "
+                f"next verified km {item.get('next_km') or '?'}s.\n"
+            )
     flags = body_flags(checkouts, as_of)
     if flags:
         lines.append("  BODY FLAGS (review triggers, ask before loading these areas): " + "; ".join(flags) + "\n")
-    lines.append(f"  Evening routine done on {routine_nights(checkouts, as_of)} of the last 7 nights (target 4-5).\n")
+    lines.append(f"  Evening routine done on {routine_nights(checkouts, as_of)} of the last 7 nights (optional).\n")
     return "".join(lines)
 
 

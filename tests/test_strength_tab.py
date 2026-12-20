@@ -164,7 +164,7 @@ class TestFragment:
     ) -> None:
         html = st.strength_section_html(exercises, sets, _TODAY)
         for heading in (
-            "Load progression", "Prescribed vs lifted", "Volume", "Latest session"
+            "Load progression", "Historical vs recent loads", "Volume", "Latest session"
         ):
             assert heading in html
 
@@ -177,11 +177,12 @@ class TestFragment:
         """The deadlift fixture lifts 140 kg against a 130 kg config."""
         # Pinned so the test does not move every time the live config is updated.
         monkeypatch.setitem(
-            config.ATHLETE_LOADS, "trap_bar_deadlift", "130 kg for top triples @ RPE 8"
+            config.HISTORICAL_LOADS_KG, "trap_bar_deadlift", 130.0
         )
         html = st.strength_section_html(exercises, sets, _TODAY)
         assert "class='callout'" in html
-        assert "ATHLETE_LOADS" in html
+        assert "HISTORICAL_LOADS_KG" in html
+        assert "raise it" not in html
 
     def test_the_volume_note_names_the_day_the_loads_start(
         self, exercises: pd.DataFrame, sets: pd.DataFrame

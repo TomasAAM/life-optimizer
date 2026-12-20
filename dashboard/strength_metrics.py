@@ -38,7 +38,6 @@ from datetime import date, timedelta
 
 import pandas as pd
 
-from dashboard import body_metrics as bm
 from plan import config
 
 # Garmin's identification is settled at this probability and a guess below it.
@@ -102,7 +101,7 @@ OTHER_PATTERN = "Other"
 # Display order, heaviest patterns first so the stack reads consistently.
 PATTERN_ORDER = ("Squat", "Hinge", "Push", "Pull", "Carry", "Core", OTHER_PATTERN)
 
-# The lifts whose prescription in ``plan.config.ATHLETE_LOADS`` is an
+# The lifts whose prescription in ``plan.config.HISTORICAL_LOADS_KG`` is an
 # unambiguous total in kilograms, mapped onto the Garmin category that records
 # them. Deliberately the same four :data:`dashboard.body_metrics.RELATIVE_STRENGTH_LIFTS`
 # uses, and for the same reason: the others are recorded per hand or as
@@ -171,7 +170,7 @@ class LoadCheck:
     Parameters
     ----------
     lift : str
-        Key in :data:`plan.config.ATHLETE_LOADS`.
+        Key in :data:`plan.config.HISTORICAL_LOADS_KG`.
     label : str
         Display name.
     config_kg : float
@@ -579,7 +578,7 @@ def headline(
 def load_checks(sets: pd.DataFrame, today: date) -> list[LoadCheck]:
     """Compare each prescribed working load against the heaviest load recorded.
 
-    ``plan/config.py``'s ``ATHLETE_LOADS`` is hand-maintained, and every
+    ``plan/config.py``'s ``HISTORICAL_LOADS_KG`` is hand-maintained, and every
     strength prescription in a generated block is written against it. A load
     that has moved on the gym floor but not in the config quietly under-writes
     the next block -- the recurring failure the 2026-09-06 zone re-anchor found
@@ -611,10 +610,7 @@ def load_checks(sets: pd.DataFrame, today: date) -> list[LoadCheck]:
 
     checks: list[LoadCheck] = []
     for lift, category in CONFIG_LIFT_CATEGORIES.items():
-        prescription = config.ATHLETE_LOADS.get(lift)
-        if prescription is None:
-            continue
-        config_kg = bm.parse_load_kg(prescription)
+        config_kg = config.HISTORICAL_LOADS_KG.get(lift)
         if config_kg is None:
             continue
 

@@ -400,10 +400,7 @@ def relative_strength(weight_kg: float | None) -> list[RelativeStrength]:
 
     out: list[RelativeStrength] = []
     for lift in RELATIVE_STRENGTH_LIFTS:
-        prescription = config.ATHLETE_LOADS.get(lift)
-        if prescription is None:
-            continue
-        load = parse_load_kg(prescription)
+        load = config.HISTORICAL_LOADS_KG.get(lift)
         if load is None:
             continue
         out.append(

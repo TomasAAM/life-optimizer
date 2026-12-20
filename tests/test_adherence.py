@@ -79,12 +79,13 @@ class TestSessionNeeds:
 
 
 class TestDayActuals:
-    def test_simulation_distance_counts_as_run_km(self) -> None:
+    def test_simulation_distance_is_unverified(self) -> None:
         actuals = ad.day_actuals(_activities([
             ("2026-09-10T06:18:42", "multi_sport", 7698.3),
         ]))
         day = actuals[date(2026, 9, 10)]
-        assert day.run_km == pytest.approx(7.70, abs=0.01)
+        assert day.run_km == 0
+        assert day.multisport
         assert day.station
 
     def test_an_unmatched_activity_is_described_not_counted(self) -> None:

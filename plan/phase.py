@@ -1,31 +1,7 @@
-"""Deterministic periodization logic.
+"""Base calendar calculations.
 
-The phase a given week sits in is a pure function of how many weeks remain until
-the next race — no model involved, so it is fully reproducible and
-unit-testable. The generator uses the phase to bias the week's structure and the
-weekly running-volume target.
-
-Only ``"A"``-priority races drive periodization; ``"B"`` races are trained through
-and surface in the brief via :func:`b_races_in_week`.
-
-Phase map (by whole weeks remaining until the next A race):
-
-* ``>= 9``  base   — aerobic volume, build the engine
-* ``4..8``  build  — threshold + race-specific intensity
-* ``1..3``  peak   — highest specificity, race simulation
-* ``<= 0``  off    — no upcoming race (post-race transition / maintenance)
-
-The peak window is ``PlanConfig.peak_weeks`` long (3 by default); a shorter one
-keeps more weeks in build. Weeks with no race left take
-``PlanConfig.phase_without_race`` rather than ``off``.
-
-Two sub-week refinements are layered on top and handled in session design, not as
-phases of their own:
-
-* the **race week** (a race falls inside it) freshens over its final few days —
-  volume down, intensity kept (see :func:`is_race_week`);
-* the **week after a race** opens with a short recovery block before normal
-  training resumes (see :func:`is_post_race_recovery_week`).
+The weekly context overlays travel, secondary races and recovery windows.
+Legacy distance multipliers are available for historical comparisons only.
 """
 
 from __future__ import annotations
@@ -35,10 +11,6 @@ from datetime import date, timedelta
 
 from plan.config import Race
 
-# Weekly running-volume (km) multipliers by phase. Deliberately gentle: the
-# undated 21k is a standing-readiness goal, so an aerobic-volume floor is held
-# year-round. Easy runs carry this volume (polarized). The race-week freshen and
-# post-race recovery are handled in session design, not here.
 _PHASE_KM_MULT: dict[str, float] = {
     "base": 1.00,
     "build": 1.05,

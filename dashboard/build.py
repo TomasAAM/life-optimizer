@@ -28,6 +28,7 @@ from dashboard import (
     strength_tab,
     zones,
 )
+from dashboard.objectives import objectives_html
 from plan.config import DEFAULT_CONFIG
 from plan.phase import current_monday
 
@@ -282,6 +283,7 @@ def main() -> None:
         strength_html=strength_html,
         source_status=source_status,
         recap_html=recap_html,
+        objectives_html=objectives_html(activities, today),
     )
 
     _OUTPUT_PATH.parent.mkdir(parents=True, exist_ok=True)

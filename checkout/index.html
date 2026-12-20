@@ -105,7 +105,7 @@ function dropDraft(date) { try { localStorage.removeItem(draftKey(date)); } catc
 
 function blankForm(plan) {
   const items = {};
-  for (const it of plan?.items || []) items[it.id] = { name: it.name, kind: it.kind, rx: it.rx || "" };
+  for (const it of plan?.items || []) items[it.id] = { name: it.name, kind: it.kind, lift_id: it.lift_id, station_id: it.station_id, rx: it.rx || "" };
   return { items, rpe: "", note: "", extra: [], body: {} };
 }
 
@@ -115,7 +115,7 @@ function formFor(date) {
   const base = saved ? structuredClone(saved) : (loadDraft(date) || blankForm(plan));
   base.items = base.items || {};
   for (const it of plan?.items || []) {
-    base.items[it.id] = { name: it.name, kind: it.kind, rx: it.rx || "", ...(base.items[it.id] || {}) };
+    base.items[it.id] = { name: it.name, kind: it.kind, lift_id: it.lift_id, station_id: it.station_id, rx: it.rx || "", ...(base.items[it.id] || {}) };
   }
   base.extra = base.extra || [];
   base.body = base.body || {};
@@ -164,7 +164,15 @@ function itemHtml(it) {
     <h3>${esc(it.name)}</h3>${it.rx ? `<p class="rx">${esc(it.rx)}</p>` : ""}
     ${seg(it.id, "status", "Done", DONE)}
     <div class="row" data-row="actual"><span>What you actually did</span><input data-s="${esc(it.id)}" data-f="actual" value="${esc(f.actual || "")}" placeholder="e.g. 60 kg 3x6, or 30 min instead of 45"></div>
-    <div data-detail>${detail}</div>
+    <div data-detail>${detail}
+    ${lift ? seg(it.id, "next_day", "Next morning", [["ok","Comfortable"],["worse","Worse"],["pain","Pain"]]) : ""}
+    ${it.kind === "station" ? [
+      ["seconds","Station work in seconds, all rounds"],
+      ["transition","Transition seconds"], ["breaks","Break count"],
+      ["no_reps","No-reps"], ["next_km","Following measured kilometre in seconds, if known"]
+    ].map(([key,label]) => `<label class="row">${label}
+      <input type="number" min="0" data-s="${esc(it.id)}" data-f="${key}" value="${esc(f[key] || "")}"></label>`).join("") : ""}
+    </div>
   </article>`;
 }
 

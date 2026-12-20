@@ -164,10 +164,10 @@ def adherence_section_html(weeks: list[WeekAdherence]) -> str:
     <div class="section-label" style="margin-top:18px">Recently not fully done</div>
     {_misses(weeks)}
     <p class="src-note">Each session is checked part by part against that day's
-    Garmin activities. A run counts as done at {DONE_KM_FRACTION:.0%} of its planned
-    km; runs, treadmill runs and Hyrox simulations all count toward km, because the
-    plan counts simulation km too. A gym part needs a strength activity that day, and
-    station work needs a strength, Hyrox-class or multisport activity.
+    Garmin activities. Timed runs use recorded running minutes, otherwise distance.
+    Below {DONE_KM_FRACTION:.0%} is short and above 120% is flagged for review.
+    Multisport parent distances are excluded. A strength log alone cannot verify
+    stations. Activity types indicate participation, not verified sets or reps.
     <b>Partial</b> means some of it happened, and <b>swapped</b> means something else
     did (a hike instead of a run). Key sessions are anything prescribed as hard plus
     runs of {LONG_RUN_MIN_KM:.0f} km or more. The current week counts only sessions
