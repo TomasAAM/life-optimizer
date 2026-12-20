@@ -7,6 +7,7 @@ export type Item = {
   station_id?: string;
 };
 export type Session = {
+  routines?: string[];
   day: string;
   title: string;
   status: string;

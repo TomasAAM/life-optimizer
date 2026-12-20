@@ -12,6 +12,8 @@ import {
   Strength,
 } from "./Performance";
 import { Athlete } from "./Athlete";
+import { Routines } from "./Routines";
+import { library } from "./exercises";
 import {
   date,
   label,
@@ -287,7 +289,7 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
             onChange={(e) => setDay(e.target.value || now)}
           />
           {session && (
-            <>
+            <Routines key={day} session={session} db={owner ? db : null}>
               <p>{session.detail}</p>
               {session.steps.map((s, i) => (
                 <div key={i} className="step">
@@ -299,7 +301,7 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
                 </div>
               ))}
               <p>{session.why}</p>
-            </>
+            </Routines>
           )}
           <h3>Recorded activity</h3>
           <Activities rows={rows} />
@@ -520,7 +522,12 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
                           }}
                         >
                           <span>{label(item.day)}</span>
-                          <span>{item.title}</span>
+                          <span className="season-title">
+                            {item.title}
+                            {!!item.routines?.length && (
+                              <small>{item.routines.map((id) => library[id]?.title).join(" · ")}</small>
+                            )}
+                          </span>
                           <span>{item.min ? item.min + " min" : "–"}</span>
                         </button>
                       ))}

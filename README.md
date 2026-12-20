@@ -35,12 +35,26 @@ in the public snapshot.
 
 ### Owner setup and access
 
-For a fresh database apply migrations 0012 and 0013 in order, then bind exactly one verified
+For a fresh database apply migrations 0012 through 0014 in order, then bind exactly one verified
 Supabase Auth UUID to `training_owner.account` using trusted administration. The configured
 project already has these migrations and an owner. Tables containing raw Garmin records
 remain restricted. The public log allows reads of all submitted notes, including feedback
 and availability. Do not enter secrets or private travel details. The owner signs in with
 email and password under Athlete. New sign-ups cannot self-assign ownership.
+
+### Session preparation and private check-ins
+
+In Training, select a date and expand a routine or the exercise library. The public
+snapshot includes routine identifiers from `plan/routines.py` for Dec 21 through
+March 7. Movement cues and video links live in `web/src/exercises.ts`. Rebuild
+the snapshot after schedule changes. Check the dated accessory slots when moving
+sessions. Preparation stays outside Garmin steps and workout adherence.
+
+After signing in under Athlete, use **Save private check-in** under the session.
+Return to that same date to log next-day symptoms. Only the owner can read or
+edit these records in Split. The service role reads recent `routine_log` rows for
+the private planning brief. Never share that brief in the public snapshot.
+The separate **Save public entry** form still publishes its contents.
 
 For browser tests, install Python Playwright in a test environment. Set `SPLIT_PREVIEW` to
 the served app URL including its trailing slash and optionally set `CHROME_PATH` to a local

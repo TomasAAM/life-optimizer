@@ -214,6 +214,49 @@ section {
 #session {
   scroll-margin-top: 16px;
 }
+.routine {
+  background: #f8f9ff;
+  border-left: 4px solid var(--purple);
+}
+.routine summary small {
+  display: inline;
+}
+.routine ol {
+  list-style: decimal;
+  padding-left: 1.5rem;
+}
+.routine li {
+  margin-top: 12px;
+}
+.routine li::marker {
+  color: var(--purple);
+  font-weight: 600;
+}
+.routine li small {
+  display: block;
+}
+.routine-log {
+  display: grid;
+  gap: 6px;
+  padding: 14px;
+  margin: 18px 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  min-width: 0;
+}
+.routine-log .routine-check {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.routine-check input {
+  width: 20px;
+  height: 20px;
+  accent-color: var(--purple);
+}
+.library {
+  margin-top: 20px;
+}
 .weekbar {
   display: grid;
   grid-template-columns: 25px repeat(7, 1fr) 25px;

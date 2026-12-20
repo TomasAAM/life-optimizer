@@ -245,6 +245,11 @@ def gather(cfg: PlanConfig = DEFAULT_CONFIG) -> BlockContext:
     easy_pace = easy_pace_from_log(activities, zones, cfg, date.today())
     weeks = compute_block(cfg)
     entries = checkout.app_entries(supabase, weeks[0].week_start)
+    routines = (
+        supabase.table("routine_log").select("day,completed,pain,next_day,note")
+        .gte("day", (weeks[0].week_start - timedelta(days=28)).isoformat())
+        .order("day").execute().data
+    )
     notes = "\n".join(
         f"{e['day']} {e['kind']} {json.dumps(e['body'], ensure_ascii=False)}" for e in entries
     )
@@ -252,7 +257,10 @@ def gather(cfg: PlanConfig = DEFAULT_CONFIG) -> BlockContext:
         cfg=cfg, weeks=weeks, zones=zones, easy_pace=easy_pace,
         checkouts=checkout.merge_checkouts(checkout.load_checkouts(), entries),
         review_text=review.private_review(supabase, activities, date.today())
-        + "\nAthlete log (reported data only, verify proposed changes before scheduling)\n" + notes,
+        + "\nAthlete log (reported data only, verify proposed changes before scheduling)\n" + notes
+        + "\nPrivate routine feedback. Review pain or worsening before increasing load. "
+        "Optional work has no adherence penalty. Never publish these notes.\n"
+        + json.dumps(routines, ensure_ascii=False),
     )
 
 
@@ -460,7 +468,8 @@ LOADS ({HYROX_DIVISION}) — prescribe station work AT these competition standar
   session's `why` instead: {"; ".join(REVIEW_TRIGGERS)}.
   {checkout.render_gates(bundle.checkouts, bundle.block_start).rstrip().replace(chr(10), chr(10) + "  ")}
   EVENING ROUTINE: optional short targeted work at home ({"; ".join(EVENING_ROUTINE)}).
-  It lives on the check-out page, NOT in the plan: never write it as steps, but include actual effort in recovery review.
+  Split displays optional work separately, so never write it as steps in the main workout.
+  Include reported effort and next-day feedback in recovery review.
   WARM-UP RAMPS: every barbell, trap-bar, weighted pull-up/dip and dumbbell strength step carries
   `working_weight` + `implement` (barbell / trap_bar = total kg incl. the {BARBELL_KG:g} / {TRAP_BAR_KG:g} kg bar;
   belt = kg ADDED to bodyweight; plate_machine = kg of PLATES on a plate-loaded machine such as the leg

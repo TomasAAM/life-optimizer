@@ -16,6 +16,7 @@ def main() -> None:
     origin = os.environ["SPLIT_PREVIEW"]
     saved = []
     approvals = []
+    routines = {}
 
     def respond(route: Route) -> None:
         request = route.request
@@ -32,6 +33,13 @@ def main() -> None:
             })
         elif path.endswith("/is_training_owner"):
             route.fulfill(json=True)
+        elif path.endswith("/routine_log"):
+            if request.method == "POST":
+                body = request.post_data_json
+                routines[body["day"]] = body
+                route.fulfill(status=204)
+            else:
+                route.fulfill(json=[v for k, v in routines.items() if k in request.url])
         elif path.endswith("/athlete_entries"):
             if request.method == "POST":
                 saved.append(request.post_data_json)
@@ -82,6 +90,23 @@ def main() -> None:
             page.get_by_role("button", name="Approve this week").click()
             page.get_by_text("Week approved.", exact=False).wait_for()
             assert approvals == [{"reviewed_digest": "sample"}]
+            page.locator("nav").get_by_text("Training", exact=True).click()
+            pick = page.get_by_label("Go to date")
+            pick.fill("2026-12-22")
+            core = page.get_by_role("checkbox", name="A · Core and glutes")
+            core.check()
+            page.get_by_label("Pain during routines").select_option("mild")
+            page.get_by_label("Private note").fill("private fixture")
+            page.get_by_text("Save private check-in").click()
+            page.get_by_text("Saved privately.").wait_for()
+            assert routines["2026-12-22"]["completed"] == ["core"]
+            assert len(saved) == 1 and "private fixture" not in str(saved)
+            pick.fill("2026-12-23")
+            assert page.get_by_label("Private note").input_value() == ""
+            pick.fill("2026-12-22")
+            assert core.is_checked()
+            assert page.get_by_label("Private note").input_value() == "private fixture"
+            assert page.get_by_label("Pain during routines").input_value() == "mild"
             print("Mock owner check-out and approval passed")
         finally:
             browser.close()

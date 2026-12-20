@@ -15,6 +15,7 @@ from dashboard import adherence, query, strength_metrics
 from dashboard.activity_metrics import RUN_TYPES
 from dashboard.objectives import _BUDGET
 from plan.checkout import session_items
+from plan.routines import routine_ids
 from plan.config import DEFAULT_CONFIG, HYROX_STANDARDS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -49,6 +50,9 @@ def _sessions(planned: pd.DataFrame, activities: pd.DataFrame, today: date) -> l
         steps = rx.get("steps") or []
         result.append({
             "day": row["session_date"][:10], "title": row["title"],
+            "routines": routine_ids(
+                date.fromisoformat(row["session_date"][:10]), row["session_type"], rx
+            ),
             "status": row["status"], "min": rx.get("duration_min"),
             "detail": rx.get("detail"), "why": rx.get("why"),
             "steps": [{k: s.get(k) for k in ("metric", "target", "load")} for s in steps],
