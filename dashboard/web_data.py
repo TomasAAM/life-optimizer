@@ -1,0 +1,119 @@
+"""Export only public training facts for the Pages application."""
+
+from __future__ import annotations
+
+import json
+import os
+from datetime import date, timedelta
+from pathlib import Path
+from typing import Any
+
+import pandas as pd
+from dotenv import load_dotenv
+
+from dashboard import adherence, query, strength_metrics
+from dashboard.activity_metrics import RUN_TYPES
+from dashboard.objectives import _BUDGET
+from plan.checkout import session_items
+from plan.config import DEFAULT_CONFIG, HYROX_STANDARDS
+from plan.phase import current_monday
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def _records(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    return json.loads(frame.to_json(orient="records", date_format="iso"))
+
+
+def _activities(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    rows = []
+    for row in _records(frame):
+        kind = row["activity_type"]
+        if row.get("is_multisport"):
+            kind = "multi_sport"
+        seconds = row["duration_s"]
+        km = (row["distance_m"] or 0) / 1000 if kind in RUN_TYPES else 0
+        rows.append({
+            "day": row["start_time_local"][:10], "kind": kind,
+            "km": round(km, 3), "min": round((seconds or 0) / 60, 1),
+            "hr": row["avg_hr"], "gain": row["elevation_gain_m"],
+            "pace": round(seconds / km) if km and seconds else None,
+            "load": row["training_load"],
+        })
+    return sorted(rows, key=lambda row: row["day"])
+
+
+def _sessions(planned: pd.DataFrame, activities: pd.DataFrame, today: date) -> list[dict]:
+    result = []
+    for row in _records(adherence.score_sessions(planned, activities, today)):
+        rx = row["prescription"] or {}
+        steps = rx.get("steps") or []
+        result.append({
+            "day": row["session_date"][:10], "title": row["title"],
+            "status": row["status"], "min": rx.get("duration_min"),
+            "detail": rx.get("detail"), "why": rx.get("why"),
+            "steps": [{k: s.get(k) for k in ("metric", "target", "load")} for s in steps],
+            "items": session_items(row["title"], steps),
+        })
+    return result
+
+
+def _lifts(sets: pd.DataFrame, activities: pd.DataFrame) -> list[dict]:
+    clean = strength_metrics.prepare_sets(sets, activities)
+    return [
+        {"day": row["day"][:10], "name": row["label"],
+         "kg": row["weight_kg"], "reps": row["reps"]}
+        for row in _records(clean) if row["settled"] and row["reps"]
+    ]
+
+
+def main() -> None:
+    """Generate the standalone public snapshot and local browser configuration.
+
+    Examples
+    --------
+    python -m dashboard.web_data
+    """
+    load_dotenv(ROOT / ".env")
+    load_dotenv(ROOT / "web" / ".env.local")
+    client = query.get_supabase_client()
+    today = date.today()
+    activities = query.fetch_activities(client)
+    planned = query.fetch_planned_sessions_between(
+        client, "2026-01-01", (current_monday(today) + timedelta(weeks=8)).isoformat()
+    )
+    wellness = query._fetch_all(client, "garmin_daily_wellness", "date,resting_hr", "date")
+    readiness = query._fetch_all(
+        client, "garmin_training_readiness", "date,ts,context,score,sleep_score", "ts"
+    )
+    latest = readiness.sort_values("ts").drop_duplicates("date", keep="last")
+    recovery = query.fetch_hrv(client).merge(wellness, on="date", how="outer")
+    recovery = recovery.merge(latest, on="date", how="outer").sort_values("date")
+    key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
+    if key and not key.startswith("sb_publishable_"):
+        raise ValueError("Only a Supabase publishable key is allowed in the browser.")
+    snapshot = {
+        "asOf": today.isoformat(),
+        "activities": _activities(activities),
+        "sessions": _sessions(planned, activities, today),
+        "sets": _lifts(query.fetch_exercise_sets(client), activities),
+        "recovery": _records(recovery),
+        "weight": _records(query.fetch_body_composition(client).reindex(
+            columns=["measured_at_local", "weight_kg"])),
+        "races": [
+            {"day": r.date.isoformat(), "end": (r.end_date or r.date).isoformat(),
+             "event": r.event or r.name, "goal": r.goal, "priority": r.priority,
+             "division": r.division, "result": r.result}
+            for r in DEFAULT_CONFIG.races
+        ],
+        "stations": [{"id": name, "standard": HYROX_STANDARDS[name], "seconds": value}
+                     for name, value in _BUDGET.items()],
+        "connection": {"url": os.environ["SUPABASE_URL"], "key": key} if key else None,
+    }
+    out = ROOT / "web" / "public" / "training.json"
+    out.write_text(json.dumps(snapshot, allow_nan=False, ensure_ascii=False), encoding="utf-8")
+    print(f"Generated {len(snapshot['activities'])} activities and {len(snapshot['sessions'])} sessions.")
+
+
+if __name__ == "__main__":
+    main()

@@ -63,10 +63,23 @@ jobs:
           SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
         run: python -m dashboard.build
 
+      - name: Build public training snapshot
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_SERVICE_ROLE_KEY: ${{ secrets.SUPABASE_SERVICE_ROLE_KEY }}
+          SUPABASE_PUBLISHABLE_KEY: ${{ vars.SUPABASE_PUBLISHABLE_KEY }}
+        run: python -m dashboard.web_data
+
+      - name: Build interactive app and keep the classic dashboard
+        run: |
+          npm ci --prefix web
+          npm run build --prefix web
+          cp public/index.html web/dist/classic.html
+
       - name: Upload Pages artifact
         uses: actions/upload-pages-artifact@v5
         with:
-          path: public
+          path: web/dist
 
   deploy:
     needs: ingest

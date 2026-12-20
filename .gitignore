@@ -1,7 +1,7 @@
 .env
 .garth_tokens/
 *.log
-public/
+/public/
 .claude/
 __pycache__/
 *.pyc
@@ -16,3 +16,8 @@ node_modules/
 .DS_Store
 data/*
 !data/plan_block.json
+web/public/training.json
+web/.env.local
+data/raw/
+data/processed/
+web/preview-*.png

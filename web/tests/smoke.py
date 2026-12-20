@@ -1,0 +1,58 @@
+"""Read-only browser smoke check for a locally served Pages build."""
+
+import os
+from pathlib import Path
+
+from playwright.sync_api import sync_playwright
+
+
+def main() -> None:
+    """Check navigation, layout, chart controls and the public sign-in boundary.
+
+    Examples
+    --------
+    python web/tests/smoke.py
+    """
+    with sync_playwright() as driver:
+        browser = driver.chromium.launch(executable_path=os.environ.get("CHROME_PATH"))
+        try:
+            for width in (390, 1366):
+                page = browser.new_page(viewport={"width": width, "height": 900})
+                errors = []
+                page.on("pageerror", lambda error: errors.append(str(error)))
+                page.goto(os.environ["SPLIT_PREVIEW"], wait_until="networkidle")
+                page.locator(".hero").wait_for(timeout=5000)
+                page.screenshot(path=str(Path("web") / f"preview-{width}.png"))
+                for title in ("Overview", "Training", "Running", "HYROX", "Strength",
+                              "Recovery", "History", "Athlete"):
+                    page.locator("nav").get_by_text(title, exact=True).click()
+                    page.get_by_role("heading", level=1, name=title).wait_for()
+                    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), title
+                    if title == "Training":
+                        page.get_by_label("Previous week").click()
+                        page.get_by_label("Next week").click()
+                    if title == "Running":
+                        page.get_by_label("Running surface").select_option("running")
+                        page.get_by_label("Period").select_option("4")
+                    if title == "HYROX":
+                        page.get_by_text("69:20", exact=True).wait_for()
+                        page.get_by_label("ski_erg").fill("300")
+                        page.get_by_text("70:20", exact=True).wait_for()
+                    if title == "Athlete":
+                        page.get_by_role("button", name="Sign in").wait_for()
+                assert page.get_by_role("alert").count() == 0
+                page.evaluate("async () => { await navigator.serviceWorker.ready }")
+                page.context.set_offline(True)
+                page.goto(os.environ["SPLIT_PREVIEW"] + "#Overview")
+                page.reload()
+                page.locator(".hero").wait_for(timeout=5000)
+                page.context.set_offline(False)
+                assert not errors, errors
+                print(width, "passed online and offline")
+                page.close()
+        finally:
+            browser.close()
+
+
+if __name__ == "__main__":
+    main()

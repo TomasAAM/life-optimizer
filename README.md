@@ -1,6 +1,51 @@
 # Life Optimizer
 
-Personal training intelligence dashboard powered by Garmin Connect.
+Split is a React, TypeScript, Tailwind and ECharts training app hosted on GitHub Pages.
+Public visitors can explore performance, compare blocks and model HYROX times.
+Only the designated Supabase account can change the athlete log or approve a staged week.
+
+## Run Split locally
+
+Use the existing Python environment, Node 24 and the root environment file described below.
+The build reads server credentials through Python. Put only the publishable browser key in
+`web/.env.local` as `SUPABASE_PUBLISHABLE_KEY`. Without this key the app is read-only.
+The public snapshot includes the project URL and publishable key. Never use a service key
+in the frontend. The static snapshot and local credentials are ignored by Git.
+
+```powershell
+npm.cmd ci --prefix web
+.venv/Scripts/python.exe -m dashboard.build
+.venv/Scripts/python.exe -m dashboard.web_data
+npm.cmd --prefix web run build
+Copy-Item public/index.html web/dist/classic.html
+.venv/Scripts/python.exe -m http.server 4187 --bind 127.0.0.1 --directory web/dist
+```
+
+Open the loopback address printed by Python. Vite development mode is available with
+`npm run dev --prefix web` after generating the snapshot. The classic page is copied
+only for production. Hash navigation and relative paths support project subdirectories.
+The installed app caches static assets and its latest snapshot. Sign-in and saves require
+connectivity. On supported browsers install from the browser menu or the install button.
+
+The existing daily Actions workflow now builds both versions, uses repository variable
+`SUPABASE_PUBLISHABLE_KEY`, and uploads only `web/dist`. The classic view is at
+`classic.html`. The training snapshot refreshes at build time. Athlete entries are
+queried separately on load and after saves. Neither user accounts nor owner drafts belong
+in the public snapshot.
+
+### Owner setup and access
+
+For a fresh database apply migrations 0012 and 0013 in order, then bind exactly one verified
+Supabase Auth UUID to `training_owner.account` using trusted administration. The configured
+project already has these migrations and an owner. Tables containing raw Garmin records
+remain restricted. The public log allows reads of all submitted notes, including feedback
+and availability. Do not enter secrets or private travel details. The owner signs in with
+email and password under Athlete. New sign-ups cannot self-assign ownership.
+
+For browser tests, install Python Playwright in a test environment. Set `SPLIT_PREVIEW` to
+the served app URL including its trailing slash and optionally set `CHROME_PATH` to a local
+Chromium executable. Run `python web/tests/smoke.py` and `python web/tests/owner.py`.
+The latter intercepts external calls and never signs into the real account.
 
 ## Architecture
 
@@ -14,62 +59,42 @@ Personal training intelligence dashboard powered by Garmin Connect.
 - **GitHub Actions** -- ingestion every day at 9am UTC
 - **Training plan** -- lactate-anchored, generated on demand in multi-week blocks (see below)
 
-## Training plan (on-demand blocks)
+## Training review and approval
 
-The plan is generated in **multi-week blocks** (default 4 weeks) on demand — not on a
-schedule. Generation is anchored only to the **measured lactate zones** and the athlete's
-**known loads**; it deliberately does **not** consume Garmin recovery data (CTL/ATL/HRV/
-readiness) — the athlete self-regulates on the day. Periodization is a pure function of the
-race calendar.
+Run `python -X utf8 -m plan.context` in the project environment. This reads activity,
+scale, exercise, HRV, readiness and plan history from Supabase and reads the local
+check-out export. Keep the brief private. Verify recent Garmin activities directly
+when ingestion lags. Review travel, terrain, heat, availability and next-day feedback.
 
-Configuration lives in `plan/config.py`:
-- `races` — the calendar of target races. For any week the phase is computed against the
-  next race on or after it, so one block can flow across a race into the next build.
-- `block_weeks`, `pre_race_freshen_days`, `post_race_recovery_days`, weekly availability,
-  `base_weekly_km`, and `ATHLETE_LOADS` (the athlete's working weights).
+The planner proposes up to four weeks. Only the first week can be published in a
+single review. Keep drafts in ignored data files. Use an explicit ISO Monday
+`block_start`, `division`, and ordered `weeks`. Mark race sessions with `race_day`.
+For stations supply `station_id` and the matching standard from `plan/config.py`.
+Strength uses `lift_id`, `load_action` and the existing equipment fields.
+Legacy files without dates and division must be reviewed again.
 
-Workflow:
+1. Preview with `python -m plan.persist data/draft.json`. This reads the existing week,
+   validates the replacement and prints Garmin previews and a digest. No writes.
+2. Review the exact dated week with Tomás. Check the prior weekend, current symptoms,
+   actual equipment, race-day confirmation, working weights and scheduled steps.
+3. To request an in-app decision, use `python -m plan.persist data/draft.json --stage`.
+   This replaces the pending draft for that Monday only. The owner can review every step
+   and confirm in Athlete. This writes the reviewed week, with no Garmin action.
+   Alternatively, after explicit approval, use `python -m plan.persist data/draft.json --approve DIGEST`.
+   The service-role RPC requires migration `0012_reviewed_week.sql` on PostgreSQL 15+
+   before first use. The database preserves the previous week and rejects a stale
+   header version. The next review needs its own newly dated draft.
+4. `python -m plan.export` saves consecutive approved weeks to `data/approved.json`.
+   Garmin scheduling is a separate operation.
 
-```bash
-# 1. Print the generation brief for the upcoming block (phases, zones, loads, guardrails)
-python -m plan.context
+### Planned versus completed
 
-# 2. Write the block to data/plan_block.json as a PlannedBlock (see plan/models.py).
-#    (Done by the Claude Code agent from the brief; review before persisting.)
-
-# 3. Validate against the Pydantic schema and upsert every week to Supabase
-python -m plan.persist
-
-# 4. Regenerate the dashboard (shows the current week + a block overview)
-python -m dashboard.build
-```
-
-Editing one week in `data/plan_block.json` and re-running `plan.persist` re-upserts just that
-week (idempotent per `week_start`) — the review-and-tweak loop.
-
-Re-seed zones after a new lactate test with `python -m plan.zones`.
-
-### Planned vs done
-
-The Training plan tab compares each planned session with that day's Garmin
-activities, part by part (`dashboard/adherence.py`):
-
-- **Run km:** runs, treadmill runs and Hyrox simulations count, because the plan
-  counts simulation km. 85% of the planned km counts as done.
-- **Gym part:** needs a strength activity that day.
-- **Station work:** needs a strength, Hyrox-class or multisport activity that day.
-
-Each session gets a status dot, and hovering it gives the reason:
-
-- **done:** every part happened.
-- **partial:** some parts happened.
-- **swapped:** only something else happened, e.g. a hike instead of a run.
-- **missed:** nothing was recorded.
-
-Below the week panels, a planned-vs-done panel covers the last 8 weeks plus the
-current one: km planned vs run, key sessions (anything hard plus runs of 14 km or
-more), gym sessions, and the latest sessions that weren't fully done. The current
-week counts only sessions already due.
+Use recorded running time for timed sessions, otherwise standalone distance.
+Flag less than 85% or over 120% for review. A multisport parent has uncertain
+running distance. A strength log alone cannot confirm station work. A matching
+activity type does not verify every rep. Historical loads are descriptive.
+The public plan tab offers a local Open time calculator. Private station splits
+and next-morning feedback enter the planning brief via the check-out export.
 
 ### Sync runs to the Garmin watch
 
@@ -103,27 +128,19 @@ python -m plan.garmin_sync --apply --replace
   workouts whose session is gone, are only reported until `--replace` is passed.
   Workouts without the `LOD` prefix are never touched, and past dates are refused.
 
-### Workout check-out page
+### Integrated workout check-out
 
-After each session Tomás records how it actually went on a private, phone-first
-Claude artifact ("Workout check-out"; source in `checkout/index.html`): per lift,
-done as planned / changed / skipped, reps left on the last set, technique, pain
-and where; per run or station, effort and whether a cut rule was used; plus the
-day's effort and a free note (dictation where the device offers it). The page
-keeps its data in the artifact's own database, readable and writable only by its
-owner, so nothing from it lands in this public repo.
+Select a date under Training, open Log workout and sign in as the owner.
+Report actual work, technique, reps left, symptoms and next-day response.
+Record individual station metrics under the workout or enter a complete test under
+Race or simulation. A Solo Open estimate requires measured running, transitions and
+eight station splits. Comparisons are descriptive and omit penalties.
 
-- **Plan in:** after `plan.persist`, `python -m plan.checkout <monday>` prints one
-  `plan/<date>` document per session; Claude writes them to the artifact database.
-  Re-running after a re-persist replaces the day's document.
-- **Check-outs out:** each day is one `checkouts/<date>` document, which Claude
-  reads at the weekly review alongside Garmin, then exports to `data/checkouts.json`
-  (gitignored). `python -m plan.context` reads that file and prints CHECK-OUT GATES:
-  a lift may step up only when its latest check-out shows the prescription done,
-  2+ reps left, technique solid or OK and no pain. Without the export every load holds.
-- **Body check and evening routine:** the page also records soreness, where and pain
-  at rest, and shows the 15-20 min evening routine from `EVENING_ROUTINE` with a tick.
-  `python -m plan.checkout --routine` prints its `routine/current` document.
+The planner reads phone check-outs before calculating progression eligibility.
+Older local `data/checkouts.json` entries remain available without automatic publication.
+An app record takes precedence on the same date. Upcoming availability, objectives and
+adjustments inform the next review. Editing an entry does not change an approved
+workout. The old check-out source remains available for historical use.
 
 ## Recap: monthly stories and the yearly Wrapped
 
