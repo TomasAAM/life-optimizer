@@ -31,6 +31,15 @@ def main() -> None:
                     if title == "Training":
                         page.get_by_label("Previous week").click()
                         page.get_by_label("Next week").click()
+                        if page.locator(".season").count():
+                            page.get_by_text("Expand all", exact=True).click()
+                            days = page.locator(".season-day")
+                            assert days.count() == 7 * page.locator(".season-week").count()
+                            assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                            title = days.last.locator("span").nth(1).inner_text()
+                            days.last.click()
+                            assert title in page.locator("#session h2").last.inner_text()
+                            page.get_by_text("Collapse all", exact=True).click()
                     if title == "Running":
                         page.get_by_label("Running surface").select_option("running")
                         page.get_by_label("Period").select_option("4")

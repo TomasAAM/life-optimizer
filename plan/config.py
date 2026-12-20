@@ -398,9 +398,9 @@ DEFAULT_CONFIG = PlanConfig(
             goal="Improve half best, provisional sub-90. Protect Santiago.",
         ),
         Race(
-            name="hyrox", date=date(2027, 3, 6), end_date=date(2027, 3, 7),
+            name="hyrox", date=date(2027, 3, 6),
             event="HYROX Santiago", division=HYROX_DIVISION, recovery_days=3,
-            goal="Solo sub-70 and competitive in Chile. Confirm individual race day.",
+            goal="Solo sub-70 and competitive in Chile.",
         ),
     ),
     block_weeks=4,

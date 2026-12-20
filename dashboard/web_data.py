@@ -4,7 +4,7 @@ from __future__ import annotations
 
 import json
 import os
-from datetime import date, timedelta
+from datetime import date
 from pathlib import Path
 from typing import Any
 
@@ -16,7 +16,6 @@ from dashboard.activity_metrics import RUN_TYPES
 from dashboard.objectives import _BUDGET
 from plan.checkout import session_items
 from plan.config import DEFAULT_CONFIG, HYROX_STANDARDS
-from plan.phase import current_monday
 
 ROOT = Path(__file__).resolve().parents[1]
 
@@ -79,8 +78,9 @@ def main() -> None:
     client = query.get_supabase_client()
     today = date.today()
     activities = query.fetch_activities(client)
-    planned = query.fetch_planned_sessions_between(
-        client, "2026-01-01", (current_monday(today) + timedelta(weeks=8)).isoformat()
+    planned = query._fetch_all(
+        client, "planned_sessions",
+        "week_start,session_date,session_type,title,intensity,prescription", "session_date",
     )
     wellness = query._fetch_all(client, "garmin_daily_wellness", "date,resting_hr", "date")
     readiness = query._fetch_all(

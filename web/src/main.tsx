@@ -59,6 +59,7 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
   const now = today();
   const [page, setPage] = useState(current);
   const [day, setDay] = useState(now);
+  const [expanded, setExpanded] = useState<string[]>([]);
   const [end, setEnd] = useState(now);
   const [weeks, setWeeks] = useState(8);
   const [entries, setEntries] = useState<Entry[]>([]);
@@ -118,6 +119,15 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
       active.parentElement?.scrollTo({ left: active.offsetLeft - 25 });
   }, [page]);
   const session = data.sessions.find((s) => s.day === day);
+  const season = new Map<string, typeof data.sessions>();
+  for (const item of data.sessions) {
+    const start = monday(item.day);
+    if (shift(start, 6) < now) continue;
+    if (!season.has(start)) season.set(start, []);
+    season.get(start)?.push(item);
+  }
+  const starts = [...season.keys()].sort();
+  const allOpen = starts.every((start) => expanded.includes(start));
   const rows = data.activities.filter((a) => a.day === day);
   const latest = data.activities.at(-1)?.day;
   const adjustment = entries.find(
@@ -258,7 +268,7 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
     </>
   );
   const schedule = (
-    <section>
+    <section id="session">
       <div className="heading">
         <h2>
           {label(monday(day))} – {label(shift(monday(day), 6))}
@@ -469,7 +479,59 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
             </div>
           </div>
         )}
-        {page === "Training" && schedule}
+        {page === "Training" && (
+          <>
+            {starts.length > 0 && (
+              <section className="season">
+                <div className="heading">
+                  <h2>Full plan</h2>
+                  <button onClick={() => setExpanded(allOpen ? [] : starts)}>
+                    {allOpen ? "Collapse all" : "Expand all"}
+                  </button>
+                </div>
+                <p>{starts.length} weeks · Select a session for instructions</p>
+                {starts.map((start) => {
+                  const days = season.get(start)!;
+                  const open = expanded.includes(start);
+                  const race = data.races.find((r) => days.some((d) => d.day === r.day));
+                  const key = days.find((d) => d.title.includes("Open")) ??
+                    days.reduce((a, b) => a.min >= b.min ? a : b);
+                  return (
+                    <div key={start}>
+                      <button
+                        className="season-week"
+                        aria-expanded={open}
+                        onClick={() => setExpanded(open
+                          ? expanded.filter((d) => d !== start)
+                          : [...expanded, start])}
+                      >
+                        <span>{label(start)} – {label(shift(start, 6))}</span>
+                        <span>{race?.event ?? key.title}</span>
+                        <span aria-hidden>{open ? "−" : "+"}</span>
+                      </button>
+                      {open && days.map((item) => (
+                        <button
+                          key={item.day}
+                          className="season-day"
+                          aria-pressed={item.day === day}
+                          onClick={() => {
+                            setDay(item.day);
+                            document.getElementById("session")?.scrollIntoView();
+                          }}
+                        >
+                          <span>{label(item.day)}</span>
+                          <span>{item.title}</span>
+                          <span>{item.min ? item.min + " min" : "–"}</span>
+                        </button>
+                      ))}
+                    </div>
+                  );
+                })}
+              </section>
+            )}
+            {schedule}
+          </>
+        )}
         {page === "Running" && <Running {...props} />}
         {page === "HYROX" && <Hyrox {...props} />}
         {page === "Strength" && <Strength {...props} />}

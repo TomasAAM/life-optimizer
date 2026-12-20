@@ -1,5 +1,6 @@
 """Regression cases for race priority, evidence quality and weekly approvals."""
 
+from dataclasses import replace
 from datetime import date, timedelta
 
 import pandas as pd
@@ -58,8 +59,11 @@ def test_wrong_division_and_unconfirmed_race_day() -> None:
     block.division = "Men's Pro"
     with pytest.raises(ValueError, match="Open"):
         persist._proposal(block, DEFAULT_CONFIG, _START)
+    race = next(r for r in DEFAULT_CONFIG.races if r.event == "HYROX Santiago")
+    assert race.date == date(2027, 3, 6) and race.end_date is None
+    pending = replace(DEFAULT_CONFIG, races=(replace(race, end_date=date(2027, 3, 7)),))
     with pytest.raises(ValueError, match="individual race day"):
-        persist._proposal(_block(date(2027, 3, 1)), DEFAULT_CONFIG, _START)
+        persist._proposal(_block(date(2027, 3, 1)), pending, _START)
 
 
 def test_trip_and_recovery_block_intensity() -> None:

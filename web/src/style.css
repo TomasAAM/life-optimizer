@@ -186,6 +186,34 @@ section {
   margin-bottom: 20px;
   overflow-wrap: anywhere;
 }
+.season button:is(.season-week, .season-day) {
+  display: grid;
+  width: 100%;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.6fr) auto;
+  gap: 8px;
+  text-align: left;
+  align-items: center;
+  border: 0;
+  border-top: 1px solid var(--border);
+  border-radius: 0;
+  padding: 12px 6px;
+  color: var(--ink);
+}
+.season .season-week span:nth-child(2) {
+  color: var(--purple);
+}
+.season button.season-day {
+  grid-template-columns: 54px 1fr auto;
+  color: var(--dim);
+  font-weight: 500;
+  background: #fafaff;
+}
+.season button:is(:hover, [aria-pressed="true"], [aria-expanded="true"]) {
+  background: #efefff;
+}
+#session {
+  scroll-margin-top: 16px;
+}
 .weekbar {
   display: grid;
   grid-template-columns: 25px repeat(7, 1fr) 25px;
