@@ -156,7 +156,7 @@ def _proposal(
 
 
 def persist(
-    path: Path, cfg: PlanConfig = DEFAULT_CONFIG, approval: str = "", stage: bool = False
+    path: Path, cfg: PlanConfig = DEFAULT_CONFIG, approval: str = ""
 ) -> int:
     """Preview one week or publish an explicitly approved unchanged preview.
 
@@ -165,17 +165,12 @@ def persist(
     path, cfg, approval
         Dated proposal, planning settings and optional reviewed digest.
 
-    stage : bool
-        Offer a validated week for review in the app without changing the live plan.
-
     Returns
     -------
     int
         Number published, zero for preview.
     """
     block = PlannedBlock.model_validate_json(path.read_text(encoding="utf-8"))
-    if approval and stage:
-        raise ValueError("Stage and approval are separate operations.")
     if not block.block_start:
         raise ValueError("A dated draft is required.")
     client = query.get_supabase_client()
@@ -196,12 +191,6 @@ def persist(
             if garmin_workout.has_run_steps(session):
                 workout = garmin_workout.build_workout(session, date.fromisoformat(row["session_date"]))
                 print("Watch preview:", json.dumps(workout, indent=2))
-        if stage:
-            client.table("training_drafts").upsert(
-                {"week_start": start, "digest": digest, "proposal": proposal, "published_at": None},
-                on_conflict="week_start",
-            ).execute()
-            print("Staged for owner review. No scheduled workouts changed.")
         print("Approval digest:", digest)
         return 0
     if approval != digest:
@@ -220,9 +209,8 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("path", nargs="?", default=str(context.PLAN_FILE))
     parser.add_argument("--approve", default="", help="Explicitly reviewed first-week digest")
-    parser.add_argument("--stage", action="store_true", help="Stage for owner review only")
     args = parser.parse_args()
-    persist(Path(args.path), approval=args.approve, stage=args.stage)
+    persist(Path(args.path), approval=args.approve)
 
 
 if __name__ == "__main__":

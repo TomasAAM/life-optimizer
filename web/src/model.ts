@@ -56,7 +56,7 @@ export type Data = {
     result: string | null;
   }[];
   stations: { id: string; standard: string; seconds: number }[];
-  connection: { url: string; key: string } | null;
+  entries: Entry[];
 };
 export type Kind =
   "checkout" | "availability" | "benchmark" | "adjustment" | "objective";
@@ -75,19 +75,6 @@ export type Body = {
   run?: string;
 };
 export type Entry = { kind: Kind; day: string; body: Body };
-export type Draft = {
-  digest: string;
-  week_start: string;
-  published_at: string | null;
-  proposal: {
-    header: { rationale: string };
-    sessions: {
-      session_date: string;
-      title: string;
-      prescription: { detail: string; steps: Session["steps"] };
-    }[];
-  };
-};
 export const today = () =>
   new Intl.DateTimeFormat("sv-SE", { timeZone: "America/Santiago" }).format(
     new Date(),
@@ -131,4 +118,3 @@ export function weekly(data: Data, end: string, count: number) {
     };
   });
 }
-export const blank = (day: string): Body => ({ date: day, items: {} });

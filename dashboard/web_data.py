@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import json
-import os
 from datetime import date
 from pathlib import Path
 from typing import Any
@@ -71,14 +70,13 @@ def _lifts(sets: pd.DataFrame, activities: pd.DataFrame) -> list[dict]:
 
 
 def main() -> None:
-    """Generate the standalone public snapshot and local browser configuration.
+    """Generate the standalone public snapshot.
 
     Examples
     --------
     python -m dashboard.web_data
     """
     load_dotenv(ROOT / ".env")
-    load_dotenv(ROOT / "web" / ".env.local")
     client = query.get_supabase_client()
     today = date.today()
     activities = query.fetch_activities(client)
@@ -93,9 +91,6 @@ def main() -> None:
     latest = readiness.sort_values("ts").drop_duplicates("date", keep="last")
     recovery = query.fetch_hrv(client).merge(wellness, on="date", how="outer")
     recovery = recovery.merge(latest, on="date", how="outer").sort_values("date")
-    key = os.getenv("SUPABASE_PUBLISHABLE_KEY", "")
-    if key and not key.startswith("sb_publishable_"):
-        raise ValueError("Only a Supabase publishable key is allowed in the browser.")
     snapshot = {
         "asOf": today.isoformat(),
         "activities": _activities(activities),
@@ -112,7 +107,9 @@ def main() -> None:
         ],
         "stations": [{"id": name, "standard": HYROX_STANDARDS[name], "seconds": value}
                      for name, value in _BUDGET.items()],
-        "connection": {"url": os.environ["SUPABASE_URL"], "key": key} if key else None,
+        "entries": _records(query._fetch_all(
+            client, "athlete_entries", "day,kind,body", "day"
+        ).iloc[::-1]),
     }
     out = ROOT / "web" / "public" / "training.json"
     out.write_text(json.dumps(snapshot, allow_nan=False, ensure_ascii=False), encoding="utf-8")

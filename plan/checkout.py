@@ -248,12 +248,12 @@ def app_entries(client: Any, start: date) -> list[dict]:
 
 
 def merge_checkouts(local: list[dict] | None, entries: list[dict]) -> list[dict] | None:
-    """Use the phone entry for an overlapping day without publishing local history.
+    """Use the database entry for an overlapping day without publishing local history.
 
     Parameters
     ----------
     local, entries
-        Legacy check-outs and app submissions.
+        Legacy check-outs and database entries.
 
     Returns
     -------

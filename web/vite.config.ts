@@ -11,7 +11,6 @@ export default defineConfig({
           groups: [
             { name: "charts", test: /echarts/, maxSize: 1100000 },
             { name: "drawing", test: /zrender/ },
-            { name: "auth", test: /@supabase/ },
           ],
         },
       },

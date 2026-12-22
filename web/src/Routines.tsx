@@ -1,7 +1,6 @@
-import { useEffect, useState, type ReactNode } from "react";
-import type { SupabaseClient } from "@supabase/supabase-js";
+import { type ReactNode } from "react";
 import { library, movements } from "./exercises";
-import { label, today, type Session } from "./model";
+import { type Session } from "./model";
 
 function Demo({ id, text }: { id: string; text: string }) {
   return (
@@ -36,87 +35,8 @@ function Guide({ id }: { id: string }) {
   );
 }
 
-type Log = { completed: string[]; pain: string; next_day: string; note: string };
-
-function Feedback({ db, day, ids }: { db: SupabaseClient; day: string; ids: string[] }) {
-  const [log, setLog] = useState<Log>({ completed: [], pain: "", next_day: "", note: "" });
-  const [state, setState] = useState("loading");
-  useEffect(() => {
-    let active = true;
-    async function read() {
-      const { data, error } = await db.from("routine_log")
-        .select("completed,pain,next_day,note").eq("day", day).maybeSingle();
-      if (!active) return;
-      if (data) setLog(data);
-      setState(error ? "unavailable" : "ready");
-    }
-    read().catch(() => { if (active) setState("unavailable"); });
-    return () => { active = false; };
-  }, [db, day]);
-
-  function change(values: Partial<Log>) {
-    setLog({ ...log, ...values });
-    setState("edited");
-  }
-
-  async function save() {
-    setState("saving");
-    try {
-      const { error } = await db.from("routine_log").upsert(
-        { ...log, day }, { onConflict: "day" },
-      );
-      if (error) throw error;
-      setState("saved");
-    } catch {
-      setState("failed");
-    }
-  }
-
-  if (state === "loading") return <p>Loading private check-in…</p>;
-  if (state === "unavailable") return <p>Private check-in unavailable. Reconnect and reload.</p>;
-  return (
-    <fieldset className="routine-log" disabled={state === "saving"}>
-      <legend>Private routine check-in · {label(day)}</legend>
-      {ids.map((id) => (
-        <label className="routine-check" key={id}>
-          <input type="checkbox" checked={log.completed.includes(id)}
-            onChange={(event) => change({ completed: event.target.checked
-              ? [...log.completed, id] : log.completed.filter((key) => key !== id) })} />
-          {library[id].title}
-        </label>
-      ))}
-      <label>Pain during routines
-        <select value={log.pain} onChange={(e) => change({ pain: e.target.value })}>
-          <option value="">Unreported</option>
-          <option value="none">None</option>
-          <option value="mild">Discomfort</option>
-          <option value="stopped">Stopped due to pain</option>
-        </select>
-      </label>
-      <label>Next-day symptoms
-        <select value={log.next_day} disabled={day >= today()}
-          onChange={(e) => change({ next_day: e.target.value })}>
-          <option value="">Unreported</option>
-          <option value="better">Better</option>
-          <option value="same">Unchanged</option>
-          <option value="worse">Worse</option>
-        </select>
-      </label>
-      <label>Private note for your next review
-        <textarea maxLength={500} value={log.note} onChange={(e) => change({ note: e.target.value })} />
-      </label>
-      {((log.pain && log.pain !== "none") || log.next_day === "worse") &&
-        <p>Skip aggravating movements and review symptoms before increasing load.</p>}
-      <button className="primary" type="button" onClick={save}>Save private check-in</button>
-      <span role="status">{state === "saved" ? "Saved privately." :
-        state === "failed" ? "Save failed. Check your connection and retry." :
-        state === "edited" ? "Unsaved changes" : state === "saving" ? "Saving…" : ""}</span>
-    </fieldset>
-  );
-}
-
-export function Routines({ session, db, children }: {
-  session: Session; db: SupabaseClient | null; children: ReactNode;
+export function Routines({ session, children }: {
+  session: Session; children: ReactNode;
 }) {
   const ids = (session.routines ?? []).filter((id) => library[id]);
   const before = ids.filter((id) => !library[id].after);
@@ -133,8 +53,6 @@ export function Routines({ session, db, children }: {
         <>
           <small>Keep movements comfortable. Stop if pain increases or your stride changes.
             Skipping a routine does not affect workout adherence.</small>
-          {db ? <Feedback db={db} day={session.day} ids={ids} /> :
-            <p><a href="#Athlete">Owner sign-in</a> to track routines and private feedback.</p>}
         </>
       )}
       <details className="library">

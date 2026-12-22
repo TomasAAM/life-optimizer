@@ -465,7 +465,7 @@ export function Hyrox({ data, entries }: View) {
         <h2>Simulation history</h2>
         {tests.length === 0 && (
           <p>
-            No verified benchmarks yet. Record station splits under Athlete.
+            No verified benchmarks yet.
           </p>
         )}
         {tests.map((e) => (

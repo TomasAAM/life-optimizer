@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { Chart } from "./Chart";
 import {
   Activities,
@@ -11,7 +10,6 @@ import {
   Stats,
   Strength,
 } from "./Performance";
-import { Athlete } from "./Athlete";
 import { Routines } from "./Routines";
 import { library } from "./exercises";
 import {
@@ -24,8 +22,6 @@ import {
   today,
   weekly,
   type Data,
-  type Draft,
-  type Entry,
 } from "./model";
 import "./style.css";
 
@@ -37,7 +33,6 @@ const pages = [
   "Strength",
   "Recovery",
   "History",
-  "Athlete",
 ];
 const icons = [
   "M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z",
@@ -46,7 +41,6 @@ const icons = [
   "M4 12a8 8 0 1 0 16 0 8 8 0 0 0-16 0m4 0a4 4 0 1 0 8 0 4 4 0 0 0-8 0m4 0 9-9",
   "M3 8v8m3-11v14m12-14v14m3-11v8M6 12h12",
   "M12 21 3 12C-2 4 8 1 12 7c4-6 14-3 9 5Z",
-  "M3 5v6h6M3 11a9 9 0 1 1 3 8M12 7v6l4 2",
   "M7 8a5 5 0 1 0 10 0 5 5 0 0 0-10 0M3 22a9 7 0 0 1 18 0",
 ];
 const current = () =>
@@ -57,47 +51,15 @@ const navigate = (name: string) => {
 const dayName = (day: string) =>
   date(day).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
 
-function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
+function App({ data }: { data: Data }) {
   const now = today();
   const [page, setPage] = useState(current);
   const [day, setDay] = useState(now);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [end, setEnd] = useState(now);
   const [weeks, setWeeks] = useState(8);
-  const [entries, setEntries] = useState<Entry[]>([]);
-  const [owner, setOwner] = useState(false);
-  const [drafts, setDrafts] = useState<Draft[]>([]);
-  const [warning, warn] = useState("");
+  const entries = data.entries ?? [];
   const [install, setInstall] = useState<Event | null>(null);
-  async function reload() {
-    if (!db) return;
-    try {
-      const log = await db
-        .from("athlete_entries")
-        .select("day,kind,body")
-        .order("day", { ascending: false });
-      if (log.error) throw log.error;
-      setEntries(log.data as Entry[]);
-      const auth = await db.auth.getSession();
-      const allowed =
-        !!auth.data.session &&
-        (await db.rpc("is_training_owner")).data === true;
-      setOwner(allowed);
-      if (allowed) {
-        const result = await db
-          .from("training_drafts")
-          .select("*")
-          .order("week_start", { ascending: false });
-        if (result.error) throw result.error;
-        setDrafts(result.data as Draft[]);
-      } else setDrafts([]);
-      warn("");
-    } catch {
-      warn("Live log unavailable. Showing the last training snapshot.");
-      setDrafts([]);
-      setOwner(false);
-    }
-  }
   useEffect(() => {
     const change = () => {
       setPage(current());
@@ -109,7 +71,6 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
     };
     window.addEventListener("hashchange", change);
     window.addEventListener("beforeinstallprompt", prompt);
-    void reload();
     return () => {
       window.removeEventListener("hashchange", change);
       window.removeEventListener("beforeinstallprompt", prompt);
@@ -249,9 +210,6 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
             {page === "Overview" && (
               <button onClick={() => navigate("Training")}>View session</button>
             )}
-            <button onClick={() => navigate("Athlete")}>
-              {logged ? "Review log" : "Log workout"}
-            </button>
           </div>
         </div>
       </div>
@@ -289,7 +247,7 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
             onChange={(e) => setDay(e.target.value || now)}
           />
           {session && (
-            <Routines key={day} session={session} db={owner ? db : null}>
+            <Routines key={day} session={session}>
               <p>{session.detail}</p>
               {session.steps.map((s, i) => (
                 <div key={i} className="step">
@@ -326,7 +284,7 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
         {nav}
         <div className="account">
           <strong>Tomás Aguirre</strong>
-          <small>{owner ? "Athlete access" : "Public view"}</small>
+          <small>Read-only</small>
           {install && (
             <button
               onClick={() => {
@@ -346,7 +304,7 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
             <small>{label(now, true)}</small>
             <h1>{page}</h1>
           </div>
-          {["Running", "Recovery", "History", "Strength"].includes(page) ? (
+          {["Running", "Recovery", "History", "Strength"].includes(page) && (
             <div className="filters">
               <input
                 aria-label="Through date"
@@ -367,23 +325,8 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
                 ))}
               </select>
             </div>
-          ) : (
-            <button
-              className="primary"
-              onClick={() => {
-                setDay(now);
-                navigate("Athlete");
-              }}
-            >
-              + Log today
-            </button>
           )}
         </header>
-        {warning && (
-          <p role="alert">
-            {warning} <button onClick={reload}>Retry</button>
-          </p>
-        )}
         {page === "Overview" && (
           <div className="overview">
             <div>
@@ -544,11 +487,6 @@ function App({ data, db }: { data: Data; db: SupabaseClient | null }) {
         {page === "Strength" && <Strength {...props} />}
         {page === "Recovery" && <Recovery {...props} />}
         {page === "History" && <History {...props} />}
-        {page === "Athlete" && (
-          <Athlete
-            {...{ data, db, entries, reload, owner, drafts, day, setDay }}
-          />
-        )}
         <footer>
           Snapshot {data.asOf} · Garmin through {latest ?? "unknown"} · Santiago
           time
@@ -562,13 +500,8 @@ async function boot() {
   const response = await fetch("./training.json", { cache: "no-cache" });
   if (!response.ok) throw Error("Snapshot unavailable");
   const data: Data = await response.json();
-  const db = data.connection
-    ? createClient(data.connection.url, data.connection.key, {
-        auth: { detectSessionInUrl: false },
-      })
-    : null;
   createRoot(document.getElementById("root")!).render(
-    <App data={data} db={db} />,
+    <App data={data} />,
   );
   if (import.meta.env.PROD && "serviceWorker" in navigator)
     void navigator.serviceWorker.register("./sw.js");

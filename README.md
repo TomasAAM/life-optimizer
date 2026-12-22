@@ -2,15 +2,12 @@
 
 Split is a React, TypeScript, Tailwind and ECharts training app hosted on GitHub Pages.
 Public visitors can explore performance, compare blocks and model HYROX times.
-Only the designated Supabase account can change the athlete log or approve a staged week.
+Split is read-only. Codex handles feedback and plan approvals locally.
 
 ## Run Split locally
 
-Use the existing Python environment, Node 24 and the root environment file described below.
-The build reads server credentials through Python. Put only the publishable browser key in
-`web/.env.local` as `SUPABASE_PUBLISHABLE_KEY`. Without this key the app is read-only.
-The public snapshot includes the project URL and publishable key. Never use a service key
-in the frontend. The static snapshot and local credentials are ignored by Git.
+Use Node 24 and the existing Python environment. Keep service credentials in
+the ignored root .env file. The browser needs no database configuration.
 
 ```powershell
 npm.cmd ci --prefix web
@@ -24,23 +21,13 @@ Copy-Item public/index.html web/dist/classic.html
 Open the loopback address printed by Python. Vite development mode is available with
 `npm run dev --prefix web` after generating the snapshot. The classic page is copied
 only for production. Hash navigation and relative paths support project subdirectories.
-The installed app caches static assets and its latest snapshot. Sign-in and saves require
-connectivity. On supported browsers install from the browser menu or the install button.
+The installed app caches static assets and its latest snapshot for offline use.
+Daily Actions builds both views and uploads only web/dist. Public entries refresh
+with the snapshot. Private routine records and draft weeks stay off the site.
 
-The existing daily Actions workflow now builds both versions, uses repository variable
-`SUPABASE_PUBLISHABLE_KEY`, and uploads only `web/dist`. The classic view is at
-`classic.html`. The training snapshot refreshes at build time. Athlete entries are
-queried separately on load and after saves. Neither user accounts nor owner drafts belong
-in the public snapshot.
-
-### Owner setup and access
-
-For a fresh database apply migrations 0012 through 0014 in order, then bind exactly one verified
-Supabase Auth UUID to `training_owner.account` using trusted administration. The configured
-project already has these migrations and an owner. Tables containing raw Garmin records
-remain restricted. The public log allows reads of all submitted notes, including feedback
-and availability. Do not enter secrets or private travel details. The owner signs in with
-email and password under Athlete. New sign-ups cannot self-assign ownership.
+Apply migrations 0012 through 0015 in order for a new database. Migration 0015
+revokes browser access to logs and draft approval, including older sessions.
+No owner account setup is needed.
 
 ### Session preparation and private check-ins
 
@@ -50,16 +37,12 @@ March 7. Movement cues and video links live in `web/src/exercises.ts`. Rebuild
 the snapshot after schedule changes. Check the dated accessory slots when moving
 sessions. Preparation stays outside Garmin steps and workout adherence.
 
-After signing in under Athlete, use **Save private check-in** under the session.
-Return to that same date to log next-day symptoms. Only the owner can read or
-edit these records in Split. The service role reads recent `routine_log` rows for
-the private planning brief. Never share that brief in the public snapshot.
-The separate **Save public entry** form still publishes its contents.
+Tell Codex which routines you completed and report pain or next-day symptoms
+against the original date. The private planning brief reads routine_log.
 
 For browser tests, install Python Playwright in a test environment. Set `SPLIT_PREVIEW` to
 the served app URL including its trailing slash and optionally set `CHROME_PATH` to a local
-Chromium executable. Run `python web/tests/smoke.py` and `python web/tests/owner.py`.
-The latter intercepts external calls and never signs into the real account.
+Chromium executable. Run `python web/tests/smoke.py`.
 
 ## Architecture
 
@@ -91,10 +74,7 @@ Legacy files without dates and division must be reviewed again.
    validates the replacement and prints Garmin previews and a digest. No writes.
 2. Review the exact dated week with Tomás. Check the prior weekend, current symptoms,
    actual equipment, race-day confirmation, working weights and scheduled steps.
-3. To request an in-app decision, use `python -m plan.persist data/draft.json --stage`.
-   This replaces the pending draft for that Monday only. The owner can review every step
-   and confirm in Athlete. This writes the reviewed week, with no Garmin action.
-   Alternatively, after explicit approval, use `python -m plan.persist data/draft.json --approve DIGEST`.
+3. After explicit approval in Codex, run `python -m plan.persist data/draft.json --approve DIGEST`.
    The service-role RPC requires migration `0012_reviewed_week.sql` on PostgreSQL 15+
    before first use. The database preserves the previous week and rejects a stale
    header version. The next review needs its own newly dated draft.
@@ -142,19 +122,23 @@ python -m plan.garmin_sync --apply --replace
   workouts whose session is gone, are only reported until `--replace` is passed.
   Workouts without the `LOD` prefix are never touched, and past dates are refused.
 
-### Integrated workout check-out
+### Record feedback in Codex
 
-Select a date under Training, open Log workout and sign in as the owner.
-Report actual work, technique, reps left, symptoms and next-day response.
-Record individual station metrics under the workout or enter a complete test under
-Race or simulation. A Solo Open estimate requires measured running, transitions and
-eight station splits. Comparisons are descriptive and omit penalties.
+Send a JSON object on standard input to `python -m plan.feedback KIND YYYY-MM-DD`.
+Preview first. Repeat with the appropriate save flag only after review.
 
-The planner reads phone check-outs before calculating progression eligibility.
-Older local `data/checkouts.json` entries remain available without automatic publication.
-An app record takes precedence on the same date. Upcoming availability, objectives and
-adjustments inform the next review. Editing an entry does not change an approved
-workout. The old check-out source remains available for historical use.
+- Use `routine` with `--save-private` for completed routine IDs, pain, next_day
+  and note. A later patch such as `{"next_day":"same"}` preserves earlier fields.
+- Use `--save-public` only for information intended for the dashboard. Supported
+  kinds are checkout, availability, adjustment, objective and benchmark.
+  For checkout, key items by session item ID and include the metadata from
+  plan.checkout.session_items plus status, actual, tech, pain, rir and next_day
+  as strings. Keep private symptoms in routine. For Solo Open benchmarks supply
+  format, run, zone and splits by station ID in seconds.
+
+Patches merge into the same kind and day. Database check-outs take precedence
+over local data/checkouts.json. Local history is never published automatically.
+Feedback does not change approved weeks or Garmin workouts.
 
 ## Recap: monthly stories and the yearly Wrapped
 

@@ -7,7 +7,7 @@ from playwright.sync_api import sync_playwright
 
 
 def main() -> None:
-    """Check navigation, layout, chart controls and the public sign-in boundary.
+    """Check navigation, layout, chart controls and the static data boundary.
 
     Examples
     --------
@@ -19,12 +19,20 @@ def main() -> None:
             for width in (390, 1366):
                 page = browser.new_page(viewport={"width": width, "height": 900})
                 errors = []
+                requests = []
+                page.on("request", lambda request: requests.append((request.method, request.url)))
                 page.on("pageerror", lambda error: errors.append(str(error)))
                 page.goto(os.environ["SPLIT_PREVIEW"], wait_until="networkidle")
                 page.locator(".hero").wait_for(timeout=5000)
+                assert not page.locator('a[href="#Athlete"], form, input[type=password]').count()
+                assert page.evaluate("""async () => {
+                    const data = await (await fetch("./training.json")).json();
+                    return Array.isArray(data.entries) && !("connection" in data)
+                        && !("routine_log" in data) && !("training_drafts" in data);
+                }""")
                 page.screenshot(path=str(Path("web") / f"preview-{width}.png"))
                 for title in ("Overview", "Training", "Running", "HYROX", "Strength",
-                              "Recovery", "History", "Athlete"):
+                              "Recovery", "History"):
                     page.locator("nav").get_by_text(title, exact=True).click()
                     page.get_by_role("heading", level=1, name=title).wait_for()
                     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), title
@@ -55,8 +63,6 @@ def main() -> None:
                         page.get_by_text("69:20", exact=True).wait_for()
                         page.get_by_label("ski_erg").fill("300")
                         page.get_by_text("70:20", exact=True).wait_for()
-                    if title == "Athlete":
-                        page.get_by_role("button", name="Sign in").wait_for()
                 assert page.get_by_role("alert").count() == 0
                 page.evaluate("async () => { await navigator.serviceWorker.ready }")
                 page.context.set_offline(True)
@@ -64,6 +70,9 @@ def main() -> None:
                 page.reload()
                 page.locator(".hero").wait_for(timeout=5000)
                 page.context.set_offline(False)
+                assert not page.locator('a[href="#Athlete"], form, input[type=password]').count()
+                assert all(method == "GET" and url.startswith(os.environ["SPLIT_PREVIEW"])
+                           for method, url in requests), requests
                 assert not errors, errors
                 print(width, "passed online and offline")
                 page.close()
