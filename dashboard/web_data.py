@@ -52,12 +52,43 @@ def _sessions(planned: pd.DataFrame, activities: pd.DataFrame, today: date) -> l
             "routines": routine_ids(
                 date.fromisoformat(row["session_date"][:10]), row["session_type"], rx
             ),
+            "purpose": row.get("purpose"), "intensity": row["intensity"],
+            "priority": rx.get("priority"), "effort": rx.get("effort"),
+            "success": rx.get("success"), "key": row["is_key"],
+            "rest": row["session_type"] == "rest", "km": row["planned_km"],
+            "comparison": row["status_detail"],
             "status": row["status"], "min": rx.get("duration_min"),
             "detail": rx.get("detail"), "why": rx.get("why"),
             "steps": [{k: s.get(k) for k in ("metric", "target", "load")} for s in steps],
             "items": session_items(row["title"], steps),
         })
     return result
+
+
+def _benchmarks(frame: pd.DataFrame) -> list[dict[str, Any]]:
+    result = []
+    for row in reversed(_records(frame)):
+        if row["kind"] != "benchmark":
+            continue
+        body = row["body"] or {}
+        splits = body.get("splits") or {}
+        public = {key: body.get(key) for key in ("format", "time", "run", "zone")}
+        public["splits"] = {key: splits[key] for key in _BUDGET if key in splits}
+        result.append({"day": row["day"], "kind": "benchmark", "body": public})
+    return result
+
+
+def _briefs(frame: pd.DataFrame) -> dict[str, dict[str, Any]]:
+    briefs = {}
+    for row in _records(frame):
+        summary = row.get("input_summary") or {}
+        briefs[row["week_start"][:10]] = {
+            "phase": row["phase"], "why": row["rationale"],
+            "principle": row["methodology"],
+            "intent": summary.get("intent"), "objective": summary.get("objective"),
+            "success": summary.get("week_success"),
+        }
+    return briefs
 
 
 def _lifts(sets: pd.DataFrame, activities: pd.DataFrame) -> list[dict]:
@@ -82,7 +113,7 @@ def main() -> None:
     activities = query.fetch_activities(client)
     planned = query._fetch_all(
         client, "planned_sessions",
-        "week_start,session_date,session_type,title,intensity,prescription", "session_date",
+        "week_start,session_date,session_type,title,intensity,purpose,prescription", "session_date",
     )
     wellness = query._fetch_all(client, "garmin_daily_wellness", "date,resting_hr", "date")
     readiness = query._fetch_all(
@@ -94,6 +125,10 @@ def main() -> None:
     snapshot = {
         "asOf": today.isoformat(),
         "activities": _activities(activities),
+        "briefs": _briefs(query._fetch_all(
+            client, "training_plan_weeks",
+            "week_start,phase,rationale,methodology,input_summary", "week_start",
+        )),
         "sessions": _sessions(planned, activities, today),
         "sets": _lifts(query.fetch_exercise_sets(client), activities),
         "recovery": _records(recovery),
@@ -107,9 +142,9 @@ def main() -> None:
         ],
         "stations": [{"id": name, "standard": HYROX_STANDARDS[name], "seconds": value}
                      for name, value in _BUDGET.items()],
-        "entries": _records(query._fetch_all(
+        "entries": _benchmarks(query._fetch_all(
             client, "athlete_entries", "day,kind,body", "day"
-        ).iloc[::-1]),
+        )),
     }
     out = ROOT / "web" / "public" / "training.json"
     out.write_text(json.dumps(snapshot, allow_nan=False, ensure_ascii=False), encoding="utf-8")

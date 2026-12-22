@@ -78,9 +78,12 @@ export function Running({ data, end, weeks }: View) {
   const easy = current.filter(
     (a) => a.hr && a.hr >= 135 && a.hr <= 145 && a.km >= 5 && a.pace,
   );
-  const pace = easy.length
-    ? clock(sum(easy.map((a) => a.pace!)) / easy.length)
-    : "—";
+  const quality = data.sessions.filter(s =>
+    s.day <= end && s.day > shift(end, -weeks * 7) &&
+    /threshold|controlled|half.marathon effort/i.test(s.title) &&
+    (surface === "all" || current.some(a => a.day === s.day))
+  ).reverse();
+  const surfaces = ["running", "treadmill_running"].filter(k => surface === "all" || surface === k);
   return (
     <>
       <section>
@@ -100,7 +103,7 @@ export function Running({ data, end, weeks }: View) {
           items={[
             [weeks + " weeks", km(current).toFixed(1) + " km"],
             ["Previous " + weeks + " weeks", km(prior).toFixed(1) + " km"],
-            ["Pace at 135–145 bpm", pace],
+            ["Runs at 135–145 bpm", easy.length],
             [
               "Longest run",
               Math.max(...current.map((a) => a.km), 0).toFixed(1) + " km",
@@ -126,10 +129,35 @@ export function Running({ data, end, weeks }: View) {
           )}
         />
         <p>
-          Chart by calendar week. Totals use rolling windows. Easy pace averages{" "}
+          Chart by calendar week. Totals use rolling windows. Pace analysis includes{" "}
           {easy.length} runs of at least 5 km. Weather and elevation are
           unadjusted. Multisport distances are excluded.
         </p>
+      </section>
+      <section>
+        <h2>Pace at 135–145 bpm</h2>
+        {surfaces.map(kind => {
+          const sample = easy.filter(a => a.kind === kind);
+          return <div key={kind}>
+            <h3>{kind === "running" ? "Outdoor" : "Treadmill"} · {sample.length} runs</h3>
+            {sample.length ? <>
+              <p>Mean {clock(sum(sample.map(a => a.pace!)) / sample.length)}/km · lower is faster</p>
+              <Chart unit="s/km" points={sample.map(a => ({ day: a.day, value: a.pace }))} />
+            </> : <p>No comparable runs in this period.</p>}
+          </div>;
+        })}
+        <small>Session averages can hide intervals. Compare terrain and conditions before interpreting changes.</small>
+      </section>
+      <section>
+        <h2>Quality sessions</h2>
+        <p>Compare threshold and controlled prescriptions with the runs recorded that day.
+          Recorded pace and HR cover the whole run, including recoveries.</p>
+        {!quality.length && <p>No matching prescriptions in this period.</p>}
+        {quality.map(s => <details key={s.day}>
+          <summary>{label(s.day)} · {s.title}</summary>
+          <p>{s.detail}</p>
+          <Activities rows={current.filter(a => a.day === s.day)} />
+        </details>)}
       </section>
       <section>
         <h2>Run log</h2>
@@ -143,6 +171,9 @@ export function Recovery({ data, end, weeks }: View) {
     (r) => r.date <= end && r.date > shift(end, -weeks * 7),
   );
   const latest = rows.at(-1);
+  const baseline = latest ? data.recovery.filter(r =>
+    r.date < latest.date && r.date >= shift(latest.date, -28) && r.resting_hr != null
+  ) : [];
   const [metric, set] = useState<
     "hrv_avg_night" | "resting_hr" | "sleep_score" | "score"
   >("hrv_avg_night");
@@ -152,6 +183,7 @@ export function Recovery({ data, end, weeks }: View) {
     sleep_score: "sleep score",
     score: "readiness",
   };
+  const loadDays = weekly(data, end, weeks);
   const weights = data.weight.filter(
     (w) =>
       w.measured_at_local.slice(0, 10) <= end &&
@@ -169,6 +201,11 @@ export function Recovery({ data, end, weeks }: View) {
             ["Readiness", latest?.score ?? "—"],
           ]}
         />
+        {latest?.resting_hr != null && baseline.length > 0 && (
+          <p>Resting HR ({label(latest.date)}) · {latest.resting_hr} bpm vs{" "}
+            {(sum(baseline.map(r => r.resting_hr!)) / baseline.length).toFixed(1)} bpm
+            over the preceding 28 days ({baseline.length} readings).</p>
+        )}
         <div className="tabs">
           {(Object.keys(units) as (keyof typeof units)[]).map((k, i) => (
             <button key={k} aria-pressed={k === metric} onClick={() => set(k)}>
@@ -191,7 +228,23 @@ export function Recovery({ data, end, weeks }: View) {
         )}
       </section>
       <section>
+        <h2>Recorded training load</h2>
+        <Chart bars unit="load" points={loadDays.map(({ day }) => {
+          const measured = data.activities.filter(a =>
+            a.day >= day && a.day < shift(day, 7) && a.day <= end && a.load != null
+          );
+          return { day, value: measured.length ? Math.round(sum(measured.map(a => a.load!))) : null };
+        })} />
+        <small>Sum of reported activity loads by calendar week. Missing readings are excluded.
+          The last week runs through {label(end)}.</small>
+      </section>
+      <section>
         <h2>Bodyweight · {weights.at(-1)?.weight_kg ?? "—"} kg</h2>
+        <p>Seven-day mean · {(() => {
+          const readings = weights.filter(w => w.measured_at_local.slice(0, 10) > shift(end, -7) && w.weight_kg != null);
+          return readings.length ? (sum(readings.map(w => w.weight_kg)) / readings.length).toFixed(1) +
+            " kg (" + readings.length + " readings)" : "No readings";
+        })()}</p>
         <Chart
           unit="kg"
           points={weights.map((w) => ({
@@ -229,6 +282,10 @@ export function Strength({ data, end, weeks, entries }: View) {
             </select>
           )}
         </div>
+        <Stats items={[
+          ["Visits", dates.length], ["Sets", work.length],
+          ["Reps", sum(work.map(s => s.reps))],
+        ]} />
         <Chart
           unit="kg"
           points={dates.map((day) => ({
@@ -422,6 +479,19 @@ export function Hyrox({ data, entries }: View) {
       </section>
       <section>
         <h2>Solo Open estimate</h2>
+        <p>{verified.length} complete tests · {tests.filter(t => t.body.format === "Solo Open").length} Solo Open records</p>
+        <p>At this scenario pace, 5 seconds faster per kilometre saves 40 seconds.
+          Cutting 5 seconds from each station saves the same amount.</p>
+        {measured && <details>
+          <summary>Station budget vs {label(measured.day)}</summary>
+          {data.stations.map(s => {
+            const seconds = Number(measured.body.splits![s.id]);
+            return <div className="line" key={s.id}>
+              <span>{pretty(s.id)} · {clock(s.seconds)} budget</span>
+              <b>{clock(seconds)} ({seconds > s.seconds ? "+" : "−"}{clock(Math.abs(seconds - s.seconds))})</b>
+            </div>;
+          })}
+        </details>}
         {forecasts.length ? (
           <>
             <Stats

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
+import { WeekGuide, SessionGuide, focus } from "./Guide";
 import { Chart } from "./Chart";
 import {
   Activities,
@@ -57,7 +58,13 @@ function App({ data }: { data: Data }) {
   const [day, setDay] = useState(now);
   const [expanded, setExpanded] = useState<string[]>([]);
   const [end, setEnd] = useState(now);
-  const [weeks, setWeeks] = useState(8);
+  const [weeks, setWeeks] = useState(() => {
+    try {
+      const saved = Number(localStorage.getItem("split.period"));
+      if ([4, 8, 12, 26, 52].includes(saved)) return saved;
+    } catch { /* Storage may be blocked in private browsing. */ }
+    return 8;
+  });
   const entries = data.entries ?? [];
   const [install, setInstall] = useState<Event | null>(null);
   useEffect(() => {
@@ -92,6 +99,8 @@ function App({ data }: { data: Data }) {
   const starts = [...season.keys()].sort();
   const allOpen = starts.every((start) => expanded.includes(start));
   const rows = data.activities.filter((a) => a.day === day);
+  const runMinutes = sum(rows.filter(r => r.km > 0).map(r => r.min));
+  const otherMinutes = sum(rows.filter(r => !r.km).map(r => r.min));
   const latest = data.activities.at(-1)?.day;
   const adjustment = entries.find(
     (e) => e.day === day && e.kind === "adjustment",
@@ -200,12 +209,13 @@ function App({ data }: { data: Data }) {
           <h2>{session?.title || "No scheduled session"}</h2>
           <p>
             {session?.min ? session.min + " min planned" : label(day, true)}
-            {mixed ? " · " + Math.round(mixed.min) + " min multisport" : rows.length
-              ? " · " +
-                Math.round(sum(rows.map((r) => r.min))) +
-                " min recorded"
-              : ""}
+            {mixed ? " · " + Math.round(mixed.min) + " min multisport" : <>
+              {runMinutes > 0 && " · " + Math.round(runMinutes) + " min running"}
+              {otherMinutes > 0 && " · " + Math.round(otherMinutes) +
+                (runMinutes ? " min other activity" : " min recorded")}
+            </>}
           </p>
+          {session && !session.rest && <p>{session.effort || (session.intensity && pretty(session.intensity) + " effort")}</p>}
           <div className="flex gap-2 flex-wrap">
             {page === "Overview" && (
               <button onClick={() => navigate("Training")}>View session</button>
@@ -236,7 +246,9 @@ function App({ data }: { data: Data }) {
         <button onClick={() => setDay(now)}>Today</button>
       </div>
       {strip}
+      <WeekGuide key={monday(day)} data={data} day={day} now={now} />
       {workout}
+      {session && <SessionGuide key={day} session={session} />}
       {page === "Training" && (
         <>
           <input
@@ -258,7 +270,7 @@ function App({ data }: { data: Data }) {
                   </div>
                 </div>
               ))}
-              <p>{session.why}</p>
+
             </Routines>
           )}
           <h3>Recorded activity</h3>
@@ -316,7 +328,11 @@ function App({ data }: { data: Data }) {
               <select
                 aria-label="Period"
                 value={weeks}
-                onChange={(e) => setWeeks(+e.target.value)}
+                onChange={(e) => {
+                  setWeeks(+e.target.value);
+                  try { localStorage.setItem("split.period", e.target.value); }
+                  catch { /* The in-memory filter remains available. */ }
+                }}
               >
                 {[4, 8, 12, 26, 52].map((w) => (
                   <option key={w} value={w}>
@@ -333,7 +349,7 @@ function App({ data }: { data: Data }) {
               {schedule}
               <section>
                 <div className="heading">
-                  <h2>Running this week</h2>
+                  <h2>Running since {label(week.day)}</h2>
                   <a href="#Running">Explore ↗</a>
                 </div>
                 <Stats
@@ -377,7 +393,7 @@ function App({ data }: { data: Data }) {
                       )}{" "}
                       <em>days</em>
                     </strong>
-                    <p>{r.goal}</p>
+
                   </a>
                 ))}
                 {!races.length && <p>No upcoming races on file.</p>}
@@ -451,9 +467,10 @@ function App({ data }: { data: Data }) {
                           : [...expanded, start])}
                       >
                         <span>{label(start)} – {label(shift(start, 6))}</span>
-                        <span>{race?.event ?? key.title}</span>
+                        <span>{focus(data.briefs?.[start]) || race?.event || key.title}</span>
                         <span aria-hidden>{open ? "−" : "+"}</span>
                       </button>
+                      {open && data.briefs?.[start]?.why && <p>{data.briefs[start].why}</p>}
                       {open && days.map((item) => (
                         <button
                           key={item.day}
@@ -490,6 +507,8 @@ function App({ data }: { data: Data }) {
         <footer>
           Snapshot {data.asOf} · Garmin through {latest ?? "unknown"} · Santiago
           time
+          <br />
+          Recovery through {data.recovery.at(-1)?.date ?? "unknown"} · Last identified lift {data.sets.at(-1)?.day ?? "unknown"} · Last weigh-in {data.weight.at(-1)?.measured_at_local.slice(0, 10) ?? "unknown"}
         </footer>
       </main>
     </div>

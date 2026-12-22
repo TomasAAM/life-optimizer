@@ -56,6 +56,20 @@ Chromium executable. Run `python web/tests/smoke.py`.
 - **GitHub Actions** -- ingestion every day at 9am UTC
 - **Training plan** -- lactate-anchored, generated on demand in multi-week blocks (see below)
 
+## Weekly guidance in Split
+
+Overview and Training show the selected Monday's published rationale. Open
+**Why this week?** for the training principle, planned distance and session outcomes.
+The four bars show the previous two plans, selected plan and following plan.
+A timed run uses duration and effort first. Multisport distance stays separate.
+
+For each new draft, include `intent` (build, recovery, transition, taper or race),
+`objective` and `week_success`. Explain what changed, why and what comes next in
+`rationale`. For every day, include `priority` (key, supporting, recovery or optional),
+`effort` and `success` alongside `purpose` and `why`. Keep all coaching text suitable
+for public display. Review it with the dated prescription before publication.
+Older plans retain their original text and use existing intensity and key-session rules.
+
 ## Training review and approval
 
 Run `python -X utf8 -m plan.context` in the project environment. This reads activity,

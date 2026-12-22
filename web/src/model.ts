@@ -6,7 +6,24 @@ export type Item = {
   lift_id?: string;
   station_id?: string;
 };
+export type Brief = {
+  phase: string;
+  intent?: string | null;
+  objective?: string | null;
+  success?: string | null;
+  why: string;
+  principle: string;
+};
 export type Session = {
+  purpose?: string;
+  priority?: string;
+  intensity?: string;
+  effort?: string;
+  success?: string;
+  rest?: boolean;
+  key?: boolean;
+  km?: number;
+  comparison?: string;
   routines?: string[];
   day: string;
   title: string;
@@ -29,6 +46,7 @@ export type Activity = {
 };
 export type Data = {
   asOf: string;
+  briefs?: Record<string, Brief>;
   activities: Activity[];
   sessions: Session[];
   sets: { day: string; name: string; kg: number | null; reps: number }[];

@@ -45,6 +45,9 @@ def _to_rows(week: PlannedWeek, week_start: date) -> list[dict[str, Any]]:
                     "distance_m": s.distance_m,
                     "steps": [step.model_dump() for step in s.steps],
                     "why": s.why,
+                    "priority": s.priority,
+                    "effort": s.effort,
+                    "success": s.success,
                     "race_day": s.race_day,
                 },
                 "purpose": s.purpose,
@@ -147,7 +150,12 @@ def _proposal(
             "phase": ctx.phase_name,
             "weeks_to_race": ctx.weeks_remaining,
             "model": "reviewed-week",
-            "input_summary": {"division": block.division},
+            "input_summary": {
+                "division": block.division,
+                "intent": week.intent,
+                "objective": week.objective,
+                "week_success": week.week_success,
+            },
             "rationale": week.rationale,
             "methodology": week.methodology,
         },
@@ -185,6 +193,12 @@ def persist(
     digest = hashlib.sha256(json.dumps(proposal, sort_keys=True).encode()).hexdigest()
     if not approval:
         old = query.fetch_planned_sessions(client, start)
+        week = block.weeks[0]
+        if not (week.intent and week.objective and week.week_success) or any(
+            not (s.priority and s.effort and s.success) for s in week.sessions
+        ):
+            print("Coaching review: incomplete week or session cues. "
+                  "Review intent, objective, week_success, priority, effort and success.")
         print("Currently scheduled:", old.to_json(orient="records"))
         print("Proposed first week only:", json.dumps(proposal, indent=2))
         for session, row in zip(block.weeks[0].sessions, proposal["sessions"]):

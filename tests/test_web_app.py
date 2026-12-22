@@ -4,7 +4,7 @@ from datetime import date
 
 import pandas as pd
 
-from dashboard.web_data import _activities
+from dashboard.web_data import _activities, _benchmarks, _briefs
 from plan.checkout import lift_gates, merge_checkouts
 
 
@@ -39,3 +39,33 @@ def test_app_correction_wins_without_overwriting_legacy() -> None:
     assert not lift_gates(days, date(2026, 12, 21))[0].may_step
     assert legacy[0]["items"] == {}
     assert merge_checkouts(None, []) is None
+
+
+def test_public_week_only_exports_coaching_fields() -> None:
+    """Keep legacy input summaries private and preserve recovery intent."""
+    frame = pd.DataFrame([{
+        "week_start": "2026-12-21", "phase": "base", "rationale": "Absorb the race.",
+        "methodology": "Reduce volume.", "input_summary": {
+            "intent": "recovery", "objective": "Recover", "week_success": "Feel fresh",
+            "checkout": "private",
+        },
+    }])
+    assert _briefs(frame)["2026-12-21"] == {
+        "phase": "base", "intent": "recovery", "objective": "Recover",
+        "success": "Feel fresh", "why": "Absorb the race.", "principle": "Reduce volume.",
+    }
+
+
+def test_public_benchmarks_exclude_feedback() -> None:
+    """Only share station times and benchmark metadata."""
+    frame = pd.DataFrame([
+        {"day": "2026-12-20", "kind": "checkout", "body": {"note": "private"}},
+        {"day": "2026-12-21", "kind": "benchmark", "body": {
+            "format": "Solo Open", "note": "private",
+            "splits": {"ski_erg": 230, "note": "private"},
+        }},
+    ])
+    entries = _benchmarks(frame)
+    assert len(entries) == 1
+    assert entries[0]["body"]["splits"] == {"ski_erg": 230}
+    assert "private" not in str(entries)

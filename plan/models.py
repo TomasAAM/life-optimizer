@@ -187,6 +187,9 @@ class Step(BaseModel):
 class PlannedSession(BaseModel):
     """A single prescribed session within the week."""
 
+    priority: Literal["key", "supporting", "recovery", "optional"] | None = None
+    effort: str | None = Field(default=None, min_length=1)
+    success: str | None = Field(default=None, min_length=1)
     race_day: bool = False
     day: DayName
     session_type: SessionType
@@ -248,6 +251,9 @@ class PlannedSession(BaseModel):
 class PlannedWeek(BaseModel):
     """A full week of prescribed sessions plus the generator's rationale."""
 
+    intent: Literal["build", "recovery", "taper", "race", "transition"] | None = None
+    objective: str | None = Field(default=None, min_length=1)
+    week_success: str | None = Field(default=None, min_length=1)
     rationale: str = Field(
         description="2-4 sentences explaining how this week reflects its phase and any "
         "race-week freshen or post-race recovery applied. The athlete self-regulates "

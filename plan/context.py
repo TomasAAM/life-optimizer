@@ -373,7 +373,12 @@ def render_brief(bundle: BlockContext) -> str:
     n_weeks = len(bundle.weeks)
 
     week_example = {
-        "rationale": "2-4 sentences: how this week reflects its phase and any race-week "
+        "intent": "build | recovery | taper | race | transition",
+        "objective": "One plain-English sentence on the adaptation to prioritize.",
+        "week_success": "How to finish the week and what extra work to avoid.",
+        "rationale": "Public text only. Explain the change from last week, constraints "
+        "and what comes next without personal feedback. 2-4 sentences: how this week "
+        "reflects its phase and any race-week "
         "freshen or post-race recovery. The athlete self-regulates recovery — do not cite "
         "Garmin readiness/HRV/CTL.",
         "methodology": "3-5 sentences naming the principles applied (pyramidal: mostly easy volume, "
@@ -411,7 +416,10 @@ def render_brief(bundle: BlockContext) -> str:
                      "target": "walk until HR is under 145, then jog easy", "load": None,
                      "distance_m": 2000},
                 ],
-                "purpose": "One sentence on the training purpose.",
+                "priority": "key | supporting | recovery | optional (independent of effort)",
+                "effort": "How it should feel, including a cue for each part of mixed days.",
+                "success": "Observable stopping or completion cue. Include rest days.",
+                "purpose": "Explain the adaptation in one sentence, beyond the title.",
                 "why": "Why this session at this dose today, and why not more — tied to a "
                 "principle (e.g. 'threshold raises LT2; only one hard run today to keep the week pyramidal').",
                 "hyrox_focus": "compromised running | sled | wall balls | ... | null",

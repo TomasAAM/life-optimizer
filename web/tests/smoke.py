@@ -50,6 +50,16 @@ def main() -> None:
                             page.get_by_text("Collapse all", exact=True).click()
                         pick = page.get_by_label("Go to date")
                         pick.fill("2026-12-22")
+                        guide = page.locator("#session .brief")
+                        assert "Recovery week" in guide.inner_text()
+                        guide.locator("summary").click()
+                        assert guide.locator(".ledger").count() == 7
+                        assert guide.locator(".volume .selected").count() == 1
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        hero = page.locator(".hero").inner_text()
+                        if "min other activity" in hero:
+                            assert "min running" in hero
+                        guide.locator("summary").click()
                         page.locator("#session > .routine summary").first.click()
                         assert page.get_by_role("link", name="Bupa · 5 min").is_visible()
                         assert not page.locator(".routine-log").count()

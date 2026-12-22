@@ -581,3 +581,29 @@ footer {
     height: 185px;
   }
 }
+
+.brief {
+  --accent: var(--purple);
+  background: #f3f3ff;
+  border-left: 4px solid var(--accent);
+  border-radius: 0 14px 14px 0;
+  padding: 15px 17px;
+  margin: 16px 0;
+}
+.brief.light { --accent: #126454; background: #eaf7f2; }
+.brief > strong, .brief summary { color: var(--accent); }
+.brief > strong { font-size: 1.08rem; }
+.brief p, .cues p { margin: 6px 0; color: #383b57; line-height: 1.5; }
+.brief b, .brief summary { font-size: .88rem; }
+.brief summary { margin-top: 10px; }
+.execution { color: var(--accent); font-weight: 650; font-size: .86rem; margin-top: 8px; }
+.volume { display: flex; align-items: end; gap: 7px; margin: 12px 0; }
+.volume div { flex: 1; text-align: center; font-size: .78rem; color: #555971; }
+.volume i { display: block; margin: 4px 0; background: #b6bdd3; border-radius: 5px; }
+.volume .selected { color: var(--accent); font-weight: 700; }
+.volume .selected i { background: var(--accent); }
+.ledger { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px; border-top: 1px solid #ccd8df; margin-top: 9px; padding-top: 9px; font-size: .86rem; }
+.ledger small { width: 100%; }
+.cues { margin: 16px 0; }
+.cues > div { color: var(--ink); font-weight: 600; }
+.brief > small { display: inline; }
