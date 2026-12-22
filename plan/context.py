@@ -508,6 +508,12 @@ GUARDRAILS (apply to EVERY week of the block):
     standards list and exact Open load text. Use lift_id for strength (e.g. overhead_press)
     and load_action (repeat, reduce, progress, technique). For overhead pressing use technique,
     a light load, 3-4 RIR and stop on arching. No progression without a matching check-out.
+  - Keep steps in execution order. For separate workouts mark the first step of EACH
+    with start_block: title, timing (only if scheduled), optional, purpose, effort,
+    duration_min (if known), preparation (gym/easy/long/quality/diagnostic/halfRace/openRace
+    or null). Leave start_block null on other steps. Keep alternating HYROX rounds together.
+    Use technique for expandable coaching tips. Keep safety and rest cues in target.
+    Do not add optional preparation to planned minutes.
   - STEPS = typed segments rendered as Runna-style rows. Each segment has: phase (warmup/main/
     cooldown, or null), kind (run/rest/station/strength/note), metric (the bold dose), target
     (sub-line: HR/pace/effort or a note), load (kg for station/strength, else null). List a repeated

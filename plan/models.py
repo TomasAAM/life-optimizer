@@ -28,6 +28,20 @@ StepKind = Literal["run", "rest", "station", "strength", "note"]
 StepPhase = Literal["warmup", "main", "cooldown"]
 
 
+class WorkoutBlock(BaseModel):
+    """Public guidance attached to the first step of a distinct workout."""
+
+    title: str = Field(min_length=1)
+    timing: str | None = None
+    optional: bool = False
+    purpose: str = Field(min_length=1)
+    effort: str = Field(min_length=1)
+    duration_min: int | None = Field(default=None, gt=0)
+    preparation: Literal[
+        "gym", "easy", "long", "quality", "diagnostic", "halfRace", "openRace"
+    ] | None = None
+
+
 class Step(BaseModel):
     """One typed segment of a session, rendered as a Runna-style row.
 
@@ -36,6 +50,8 @@ class Step(BaseModel):
     listed as its individual work + rest segments, all with phase "main".
     """
 
+    start_block: WorkoutBlock | None = None
+    technique: str | None = None
     phase: Optional[StepPhase] = Field(
         default=None,
         description="Band grouping: warmup, main, or cooldown. Null for a single-effort "
@@ -243,6 +259,8 @@ class PlannedSession(BaseModel):
         ValueError
             If a non-rest session does not provide structured visual steps.
         """
+        if any(step.start_block for step in self.steps) and not self.steps[0].start_block:
+            raise ValueError("Mark the first step when using workout blocks.")
         if self.session_type != "rest" and not self.steps:
             raise ValueError("Non-rest sessions require at least one structured step.")
         return self

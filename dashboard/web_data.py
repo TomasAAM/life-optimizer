@@ -42,6 +42,23 @@ def _activities(frame: pd.DataFrame) -> list[dict[str, Any]]:
     return sorted(rows, key=lambda row: row["day"])
 
 
+def _public_steps(steps: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    result = []
+    for step in steps:
+        fields = ("metric", "target", "load", "phase", "kind", "technique")
+        public = {k: step.get(k) for k in fields}
+        block = step.get("start_block")
+        if block:
+            public["start_block"] = {
+                key: block.get(key) for key in (
+                    "title", "timing", "optional", "purpose", "effort",
+                    "duration_min", "preparation",
+                )
+            }
+        result.append(public)
+    return result
+
+
 def _sessions(planned: pd.DataFrame, activities: pd.DataFrame, today: date) -> list[dict]:
     result = []
     for row in _records(adherence.score_sessions(planned, activities, today)):
@@ -59,7 +76,7 @@ def _sessions(planned: pd.DataFrame, activities: pd.DataFrame, today: date) -> l
             "comparison": row["status_detail"],
             "status": row["status"], "min": rx.get("duration_min"),
             "detail": rx.get("detail"), "why": rx.get("why"),
-            "steps": [{k: s.get(k) for k in ("metric", "target", "load")} for s in steps],
+            "steps": _public_steps(steps),
             "items": session_items(row["title"], steps),
         })
     return result

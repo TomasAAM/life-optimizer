@@ -219,6 +219,7 @@ section {
   border-left: 4px solid var(--purple);
 }
 .routine summary small {
+  white-space: nowrap;
   display: inline;
 }
 .routine ol {
@@ -374,19 +375,13 @@ section {
   width: 100%;
   min-width: 0;
 }
-.line,
-.step {
+.line {
   border-top: 1px solid var(--border);
   padding: 12px 0;
   font-size: 0.94rem;
 }
 .line:first-child {
   margin-top: 12px;
-}
-.step {
-  display: grid;
-  grid-template-columns: 1fr 2fr;
-  gap: 18px;
 }
 .pick {
   margin: 14px 0;
@@ -607,3 +602,61 @@ footer {
 .cues { margin: 16px 0; }
 .cues > div { color: var(--ink); font-weight: 600; }
 .brief > small { display: inline; }
+
+.timeline { margin: 18px 0; display: grid; gap: 16px; }
+.bout {
+  padding: clamp(14px, 2vw, 24px);
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: linear-gradient(#f5f5ff, white 110px);
+}
+.bout header, .dose > div {
+  display: flex;
+  flex-flow: row wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 5px 16px;
+  margin: 0;
+  padding: 0;
+}
+.bout header span {
+  font-size: .78rem;
+  font-weight: 750;
+  letter-spacing: .09em;
+  text-transform: uppercase;
+  color: var(--purple);
+}
+.bout header b {
+  background: #e1f3ec;
+  color: #175b48;
+  padding: 3px 10px;
+  border-radius: 16px;
+  font-size: .78rem;
+}
+.bout h3 { margin: 5px 0; font-size: 1.16rem; }
+.bout p { margin: 6px 0; }
+.stage h4 {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 18px 0 7px;
+  color: var(--ink);
+  font-weight: 700;
+}
+.stage h4 span {
+  display: grid;
+  place-items: center;
+  height: 24px;
+  width: 24px;
+  border-radius: 50%;
+  font-size: .78rem;
+  color: white;
+  background: var(--purple);
+}
+.dose { padding: 12px 0; border-top: 1px solid var(--border); font-size: .94rem; }
+.dose strong { color: var(--purple); }
+.dose small { display: block; margin-top: 4px; }
+.dose details { padding: 0; margin: 6px 0 0; border: none; font-size: .85rem; color: var(--purple); }
+.accessory { background: #f5faf8; }
+.accessory header span { color: #175b48; }
+.accessory .routine { background: white; border-left-color: #267862; margin-bottom: 0; }

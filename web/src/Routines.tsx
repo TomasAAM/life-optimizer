@@ -1,6 +1,6 @@
-import { type ReactNode } from "react";
+import { timeline } from "./timeline";
 import { library, movements } from "./exercises";
-import { type Session } from "./model";
+import { type Session, type WorkoutStep } from "./model";
 
 function Demo({ id, text }: { id: string; text: string }) {
   return (
@@ -10,11 +10,15 @@ function Demo({ id, text }: { id: string; text: string }) {
   );
 }
 
-function Guide({ id }: { id: string }) {
+const prepNames: Record<string, string> = {
+  gym: "Gym preparation", easy: "Easy run drills", long: "Long run drills",
+};
+
+function Guide({ id, label }: { id: string; label?: string }) {
   const routine = library[id];
   return (
     <details className="routine">
-      <summary>{routine.title} <small>· {routine.time}</small></summary>
+      <summary>{label ?? routine.title} <small>· {routine.time}</small></summary>
       <p>{routine.why}</p>
       {routine.videos && (
         <div className="flex flex-wrap gap-3">
@@ -35,25 +39,76 @@ function Guide({ id }: { id: string }) {
   );
 }
 
-export function Routines({ session, children }: {
-  session: Session; children: ReactNode;
-}) {
+function Exercise({ step }: { step: WorkoutStep }) {
+  const reference = step.target?.includes("Full race standard is for reference");
+  const film = step.target?.includes("Film from side.");
+  return (
+    <li className="dose">
+      <div>
+        <b>{step.metric}</b>
+        {step.load && !reference && <strong>{step.load}</strong>}
+      </div>
+      {step.target && <small>{step.target.replace("Film from side. ", "")}</small>}
+      {(film || (reference && step.load) || step.technique) && (
+        <details>
+          <summary>{reference ? "Full race standard" : "Technique cues"}</summary>
+          {film && <p>Film from side.</p>}
+          {reference && <p>{step.load}</p>}
+          {step.technique && <p>{step.technique}</p>}
+        </details>
+      )}
+    </li>
+  );
+}
+
+const phaseNames = { warmup: "Warm-up", main: "Main workout", cooldown: "Cooldown" };
+
+export function Routines({ session }: { session: Session }) {
   const ids = (session.routines ?? []).filter((id) => library[id]);
-  const before = ids.filter((id) => !library[id].after);
   const after = ids.filter((id) => library[id].after);
+  const workouts = timeline(session, ids.filter(id => !library[id].after));
   return (
     <>
-      {!!before.length && <h3>Before training</h3>}
-      {before.map((id) => <Guide key={id} id={id} />)}
-      {!!ids.length && <h3>Scheduled session</h3>}
-      {children}
-      {!!after.length && <h3>Optional · Later in the day</h3>}
-      {after.map((id) => <Guide key={id} id={id} />)}
-      {!!ids.length && (
-        <>
-          <small>Keep movements comfortable. Stop if pain increases or your stride changes.
-            Skipping a routine does not affect workout adherence.</small>
-        </>
+      <p>{session.detail}</p>
+      <div className="timeline">
+        {workouts.map((workout, index) => (
+          <article key={index} className="bout">
+            <header>
+              <span>{workout.timing || "Workout " + (index + 1)}</span>
+              {workout.optional && <b>Optional</b>}
+            </header>
+            <h3>{workout.title}{workout.duration_min ? " · " + workout.duration_min + " min" : ""}</h3>
+            {workout.purpose && <p>{workout.purpose}</p>}
+            {workout.effort && <p>{workout.effort}</p>}
+            {workout.parts.map(({ phase, steps }, i) => (
+              <div className="stage" key={i}>
+                <h4><span>{i + 1}</span>{phaseNames[phase]}</h4>
+                {i === 0 && workout.guides.map(id => library[id] && (
+                  <div key={id}>
+                    {id === "quality" && <small>Choose this guide or the listed warm-up. Do one only.</small>}
+                    {id === "diagnostic" && <small>Use this guide during the scheduled warm-up.</small>}
+                    <Guide id={id} label={prepNames[id]} />
+                  </div>
+                ))}
+                {!!steps.length && <ol>{steps.map((step, j) => <Exercise key={j} step={step} />)}</ol>}
+              </div>
+            ))}
+          </article>
+        ))}
+        {after.map(id => (
+          <article key={id} className="bout accessory">
+            <header>
+              <span>{id === "mobility" ? "Evening" : id === "travel" ? "During travel" :
+                workouts.length ? "After training" : "When convenient"}</span>
+              <b>Optional</b>
+            </header>
+            <Guide id={id} label={library[id].title.replace(/^[ABC] · /, "")} />
+          </article>
+        ))}
+      </div>
+      {(ids.length > 0 || workouts.some(w => w.guides.length)) && (
+        <small>Keep movements comfortable. Stop if pain increases or your stride changes.
+          Skipping a routine does not affect workout adherence.</small>
       )}
       <details className="library">
         <summary>Exercise library · All routines</summary>

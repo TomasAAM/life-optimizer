@@ -70,6 +70,12 @@ For each new draft, include `intent` (build, recovery, transition, taper or race
 for public display. Review it with the dated prescription before publication.
 Older plans retain their original text and use existing intensity and key-session rules.
 
+For a split day, put `start_block` on the first step of each workout, including
+the first workout. Specify `title`, `purpose`, `effort`, `optional`, and the matching
+`preparation` routine. Add `timing` and `duration_min` when scheduled. Keep
+the steps in execution order. A HYROX simulation stays together. Put rest and
+stop rules in `target` and expandable tips in `technique`.
+
 ## Training review and approval
 
 Run `python -X utf8 -m plan.context` in the project environment. This reads activity,

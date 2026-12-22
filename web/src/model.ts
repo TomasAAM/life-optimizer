@@ -14,6 +14,24 @@ export type Brief = {
   why: string;
   principle: string;
 };
+export type WorkoutBlock = {
+  title: string;
+  timing?: string | null;
+  optional?: boolean;
+  purpose?: string;
+  effort?: string;
+  duration_min?: number | null;
+  preparation?: string | null;
+};
+export type WorkoutStep = {
+  metric: string;
+  target: string | null;
+  load: string | null;
+  phase?: "warmup" | "main" | "cooldown" | null;
+  kind?: string;
+  start_block?: WorkoutBlock;
+  technique?: string | null;
+};
 export type Session = {
   purpose?: string;
   priority?: string;
@@ -31,7 +49,7 @@ export type Session = {
   min: number;
   detail: string;
   why: string;
-  steps: { metric: string; target: string; load: string }[];
+  steps: WorkoutStep[];
   items: Item[];
 };
 export type Activity = {

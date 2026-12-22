@@ -11,6 +11,7 @@ import {
   Stats,
   Strength,
 } from "./Performance";
+import { timeline } from "./timeline";
 import { Routines } from "./Routines";
 import { library } from "./exercises";
 import {
@@ -89,6 +90,7 @@ function App({ data }: { data: Data }) {
       active.parentElement?.scrollTo({ left: active.offsetLeft - 25 });
   }, [page]);
   const session = data.sessions.find((s) => s.day === day);
+  const splitDay = session && timeline(session, session.routines ?? []).length > 1;
   const season = new Map<string, typeof data.sessions>();
   for (const item of data.sessions) {
     const start = monday(item.day);
@@ -208,14 +210,14 @@ function App({ data }: { data: Data }) {
           </span>
           <h2>{session?.title || "No scheduled session"}</h2>
           <p>
-            {session?.min ? session.min + " min planned" : label(day, true)}
+            {session?.min ? session.min + (splitDay ? " min across the day" : " min planned") : label(day, true)}
             {mixed ? " · " + Math.round(mixed.min) + " min multisport" : <>
               {runMinutes > 0 && " · " + Math.round(runMinutes) + " min running"}
               {otherMinutes > 0 && " · " + Math.round(otherMinutes) +
                 (runMinutes ? " min other activity" : " min recorded")}
             </>}
           </p>
-          {session && !session.rest && <p>{session.effort || (session.intensity && pretty(session.intensity) + " effort")}</p>}
+          {session && !session.rest && !splitDay && <p>{session.effort || (session.intensity && pretty(session.intensity) + " effort")}</p>}
           <div className="flex gap-2 flex-wrap">
             {page === "Overview" && (
               <button onClick={() => navigate("Training")}>View session</button>
@@ -259,19 +261,7 @@ function App({ data }: { data: Data }) {
             onChange={(e) => setDay(e.target.value || now)}
           />
           {session && (
-            <Routines key={day} session={session}>
-              <p>{session.detail}</p>
-              {session.steps.map((s, i) => (
-                <div key={i} className="step">
-                  <b>{s.metric}</b>
-                  <div>
-                    {s.load && <strong>{s.load}</strong>}
-                    <small>{s.target}</small>
-                  </div>
-                </div>
-              ))}
-
-            </Routines>
+            <Routines key={day} session={session} />
           )}
           <h3>Recorded activity</h3>
           <Activities rows={rows} />

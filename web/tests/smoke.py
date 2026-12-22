@@ -60,11 +60,34 @@ def main() -> None:
                         if "min other activity" in hero:
                             assert "min running" in hero
                         guide.locator("summary").click()
-                        page.locator("#session > .routine summary").first.click()
+                        page.locator("#session .timeline .routine summary").first.click()
                         assert page.get_by_role("link", name="Bupa · 5 min").is_visible()
                         assert not page.locator(".routine-log").count()
                         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        pick.fill("2026-12-23")
+                        bouts = page.locator(".timeline .bout")
+                        assert bouts.count() == 3
+                        page.locator(".timeline").screenshot(
+                            path=str(Path("web") / f"preview-timeline-{width}.png")
+                        )
+                        morning, later, evening = [bouts.nth(i) for i in range(3)]
+                        assert "MORNING" in morning.inner_text().upper()
+                        assert "Optional" in morning.inner_text()
+                        assert "Gym preparation" in morning.inner_text()
+                        assert "Stop on arching" in morning.inner_text()
+                        assert morning.locator(".dose").count() == 3
+                        assert "40 min easy" not in morning.inner_text()
+                        assert "5–7 min" in later.inner_text()
+                        assert "40 min easy" in later.inner_text()
+                        assert "Optional" not in later.inner_text()
+                        assert "Evening mobility" in evening.inner_text()
+                        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+                        pick.fill("2027-01-11")
+                        assert bouts.count() == 1
+                        assert bouts.locator(".stage").count() == 3
                         pick.fill("2027-03-06")
+                        assert bouts.count() == 1
+                        assert bouts.locator(".dose").count() == 16
                         assert "Santiago race preparation" in page.locator("#session").inner_text()
                     if title == "Running":
                         page.get_by_label("Running surface").select_option("running")
